@@ -34,6 +34,7 @@ export function CourseEnrollProvider({
 }) {
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [modalidad, setModalidad] = useState<Modalidad>('hibrido');
+    const [esOrigenRegalo, setEsOrigenRegalo] = useState(false);
     const [anchorNode, setAnchorNode] = useState<HTMLElement | null>(null);
 
     // Guarda para no reabrir el modal con doble toque en mobile.
@@ -61,12 +62,17 @@ export function CourseEnrollProvider({
 
     const codigoDelEnlace = useCodigoDelEnlace(curso.id);
 
-    // El enlace puede traer la opción elegida (?opcion=online): sirve para mandarle
-    // a alguien del interior la página ya con "Solo online" marcado.
+    // El enlace puede traer la opción elegida (?opcion=online) para mandarle
+    // a alguien del interior la página ya con "100% Virtual" marcado, y/o
+    // ?origen=regalo para abrir pre-desplegada la tarjeta de regalo.
     useEffect(() => {
-        if (!esHibridoConOnline) return;
-        const opcion = new URLSearchParams(window.location.search).get('opcion');
-        if (opcion === 'online' || opcion === 'zoom') setModalidad('online');
+        const params = new URLSearchParams(window.location.search);
+        if (esHibridoConOnline) {
+            const opcion = params.get('opcion');
+            if (opcion === 'online' || opcion === 'zoom') setModalidad('online');
+        }
+        const origen = params.get('origen')?.trim().toLowerCase() ?? '';
+        setEsOrigenRegalo(origen === 'regalo' || origen.startsWith('regalo'));
     }, [esHibridoConOnline]);
 
     // Precio final de cada opción, para mostrarlo en los dos botones del selector.
@@ -155,6 +161,7 @@ export function CourseEnrollProvider({
         codigoAplicado: codigoDelEnlace?.codigo ?? null,
         precioDeOpcion,
         moneda,
+        esOrigenRegalo,
         openModal,
         closeModal,
         isModalOpen,
@@ -163,7 +170,7 @@ export function CourseEnrollProvider({
     }), [
         curso, esHibridoConOnline, modalidadEfectiva, precioActual, descuentoPorcentaje, precioDeOpcion,
         descuentoEtiqueta, precioFinal, precioCuota, tieneDescuento, codigoDelEnlace, moneda,
-        openModal, closeModal, isModalOpen, anchorRef, anchorNode,
+        esOrigenRegalo, openModal, closeModal, isModalOpen, anchorRef, anchorNode,
     ]);
 
     return (

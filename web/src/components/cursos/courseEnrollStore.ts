@@ -60,6 +60,8 @@ export interface CourseEnrollContextValue {
     /** Precio final de cada opción del selector (con práctica / solo online). */
     precioDeOpcion: { hibrido: number | null; online: number | null };
     moneda: 'UYU' | 'ARS';
+    /** True si el enlace trajo ?origen=regalo (o prefijo regalo*). */
+    esOrigenRegalo: boolean;
 
     openModal: (origen: string) => void;
     closeModal: () => void;

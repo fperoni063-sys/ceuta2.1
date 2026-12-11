@@ -29,7 +29,7 @@ export function WhatsAppButton({ message, phoneNumber }: WhatsAppButtonProps = {
     if (pathname && CON_BOTON_PROPIO.some((p) => pathname.startsWith(p))) return null;
 
     return (
-        <div className="fixed bottom-6 right-6 z-50 group ceuta-floating-offset">
+        <div className="fixed bottom-6 right-6 z-50 group ceuta-floating-offset ceuta-whatsapp-float">
             {/* Tooltip */}
             <div className="absolute bottom-full right-0 mb-4 opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none">
                 <div className="bg-earth-900 text-white text-sm px-4 py-2 rounded-lg shadow-xl whitespace-nowrap font-medium">

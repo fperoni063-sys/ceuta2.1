@@ -53,7 +53,7 @@ export function InlineEnrollCta({
     return (
         <section
             aria-label="Reservar cupo"
-            className="rounded-2xl border border-green-700/20 bg-gradient-to-br from-green-50 to-cream dark:border-green-800/30 dark:from-green-950/25 dark:to-background p-6 sm:p-8"
+            className="rounded-2xl border border-[#DDD3C4] dark:border-filete bg-gradient-to-br from-[#EBF2EC] via-[#FAF6F1] to-[#F2EAE0] dark:from-salvia dark:to-arena p-6 sm:p-8"
         >
             <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between sm:gap-8">
 
@@ -124,7 +124,7 @@ export function InlineEnrollCta({
                             href={whatsappLink}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex h-12 w-full items-center justify-center rounded-md border border-earth-900/25 bg-background px-6 text-sm font-medium text-earth-900 transition-colors hover:border-earth-900/50 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                            className="inline-flex h-12 w-full items-center justify-center rounded-md border border-[#DDD3C4] dark:border-filete bg-background px-6 text-sm font-medium text-earth-900 transition-colors hover:border-[#7E6D5C] hover:bg-[#FAF6F1] dark:hover:bg-arena focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                         >
                             Preguntar por WhatsApp
                         </a>

@@ -19,17 +19,17 @@ export function FAQSection({ faqs }: FAQSectionProps) {
                 {faqs.map((faq) => (
                     <div
                         key={faq.id}
-                        className="border border-earth-900/10 rounded-lg overflow-hidden bg-background shadow-sm"
+                        className="border border-[#DDD3C4] dark:border-filete rounded-xl overflow-hidden bg-background shadow-sm"
                     >
                         {/* Pregunta */}
-                        <div className="p-4 bg-cream/20">
+                        <div className="p-4 bg-[#FAF6F1] dark:bg-arena">
                             <h3 className="font-medium text-earth-900">
                                 {faq.pregunta}
                             </h3>
                         </div>
 
                         {/* Respuesta (siempre visible) */}
-                        <div className="px-4 pb-4 pt-3 text-foreground/80 leading-relaxed border-t border-earth-900/5">
+                        <div className="px-4 pb-4 pt-3 text-foreground/85 leading-relaxed border-t border-[#DDD3C4]/70 dark:border-filete">
                             <div className="whitespace-pre-wrap">
                                 {faq.respuesta}
                             </div>

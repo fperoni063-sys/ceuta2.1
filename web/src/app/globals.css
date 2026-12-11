@@ -9,6 +9,18 @@
   --color-walnut: #3d2914;
   --color-sage: #2d6a4f;
 
+  /* Boutique CEUTA v2 palette */
+  --arena: #f2eae0;
+  --filete: #ddd3c4;
+  --salvia: #ebf2ec;
+  --terracota: #c75b39;
+  --piedra: #7e6d5c;
+  --color-arena: #f2eae0;
+  --color-filete: #ddd3c4;
+  --color-salvia: #ebf2ec;
+  --color-terracota: #c75b39;
+  --color-piedra: #7e6d5c;
+
   /* Base colors */
   --background: #ffffff;
   --foreground: #171717;
@@ -49,7 +61,6 @@
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
-  --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
@@ -67,6 +78,11 @@
   --color-cream: var(--color-cream);
   --color-walnut: var(--color-walnut);
   --color-sage: var(--color-sage);
+  --color-arena: var(--arena);
+  --color-filete: var(--filete);
+  --color-salvia: var(--salvia);
+  --color-terracota: var(--terracota);
+  --color-piedra: var(--piedra);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -102,6 +118,16 @@
     /* More vibrant accent */
     --color-walnut: #e6ded3;
     --color-sage: #4db385;
+    --arena: #1c1814;
+    --filete: #332b24;
+    --salvia: #13261d;
+    --terracota: #d96b47;
+    --piedra: #b0a396;
+    --color-arena: #1c1814;
+    --color-filete: #332b24;
+    --color-salvia: #13261d;
+    --color-terracota: #d96b47;
+    --color-piedra: #b0a396;
   }
 }
 
@@ -134,5 +160,14 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .ceuta-floating-offset {
     transition: none;
+  }
+}
+
+/* En celular, cuando la barra fija (CourseStickyCta) está visible ya trae su
+ * propio acceso a WhatsApp: ocultamos el botón flotante global para evitar
+ * el doble botón superpuesto. */
+@media (max-width: 639px) {
+  html[data-ceuta-sticky-cta="visible"] .ceuta-whatsapp-float {
+    display: none;
   }
 }

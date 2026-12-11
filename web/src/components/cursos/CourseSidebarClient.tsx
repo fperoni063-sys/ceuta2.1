@@ -1,6 +1,7 @@
 'use client';
 
-import { Calendar, Clock, MapPin, Phone, Monitor, Users2 } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Calendar, Clock, MapPin, Phone, Monitor, Users2, Gift, ChevronDown } from 'lucide-react';
 import { EnrollButton } from '@/components/cursos/EnrollButton';
 import { PriceDisplay } from '@/components/cursos/PriceDisplay';
 import { formatearFechaLarga, formatearPrecio } from '@/lib/utils/discountUtils';
@@ -29,7 +30,16 @@ export function CourseSidebarClient() {
         codigoAplicado,
         moneda,
         precioDeOpcion,
+        esOrigenRegalo,
     } = useCourseEnroll();
+
+    const [regaloAbierto, setRegaloAbierto] = useState(false);
+
+    useEffect(() => {
+        if (esOrigenRegalo) {
+            setRegaloAbierto(true);
+        }
+    }, [esOrigenRegalo]);
 
     const whatsappNumber = '59898910715';
     const whatsappMessage = encodeURIComponent(
@@ -37,60 +47,95 @@ export function CourseSidebarClient() {
     );
     const whatsappLink = `https://wa.me/${whatsappNumber}?text=${whatsappMessage}`;
 
+    const whatsappDeADosLink = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(
+        `Hola! Queremos anotarnos de a dos al curso "${curso.nombre}" con el 10% menos. ¿Cómo hacemos?`
+    )}`;
+
+    const mostrarBeneficiosPagoUnico =
+        !curso.es_curso_argentina &&
+        curso.cantidad_cuotas === 1 &&
+        precioFinal !== null &&
+        precioFinal > 0;
+
+    const precioDeADos = mostrarBeneficiosPagoUnico ? Math.round(precioFinal * 0.9) : null;
+
     const opcionBase =
-        'p-3 rounded-lg border-2 transition-all text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';
+        'p-2.5 rounded-xl border-2 transition-all text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';
 
     // max-h + overflow en lg: un elemento `sticky` más alto que la pantalla se pega
-    // arriba y deja su parte de abajo permanentemente fuera de vista. Con la tarjeta
-    // a 970px, en un portátil de 1366x768 el botón caía en esa zona muerta. Con el
-    // tope, si no entra, la tarjeta scrollea por dentro y al CTA siempre se llega.
+    // arriba y deja su parte de abajo permanentemente fuera de vista. Con el tope,
+    // si no entra, la tarjeta scrollea por dentro y al CTA siempre se llega.
     return (
-        <div className="bg-background rounded-2xl shadow-lg border border-earth-900/10 dark:border-white/10 p-6 md:p-8 sticky top-24 lg:max-h-[calc(100vh_-_7rem)] lg:overflow-y-auto">
+        <div className="bg-background rounded-2xl shadow-lg border border-[#DDD3C4] dark:border-white/10 p-5 xl:p-6 sticky top-20 lg:max-h-[calc(100vh_-_6rem)] lg:overflow-y-auto">
             {/* Selector de Modalidad (solo para híbridos con opción online) */}
             {esHibridoConOnline && (
-                <div className="mb-6 pb-6 border-b border-earth-900/10 dark:border-white/10">
-                    <p className="text-sm text-muted-foreground mb-3">Elegí cómo lo hacés:</p>
+                <div className="mb-4 pb-4 border-b border-[#DDD3C4]/80 dark:border-white/10">
+                    <p className="text-xs font-medium uppercase tracking-wide text-[#7E6D5C] dark:text-piedra mb-2">
+                        Elegí cómo lo hacés
+                    </p>
                     <div className="grid grid-cols-2 gap-2" role="group" aria-label="Modalidad del curso">
                         <button
                             type="button"
                             onClick={() => setModalidad('hibrido')}
                             aria-pressed={modalidad === 'hibrido'}
-                            className={`${opcionBase} ${modalidad === 'hibrido'
-                                ? 'border-green-700 bg-green-700/10'
-                                : 'border-earth-900/15 hover:border-earth-900/40'
-                                }`}
+                            className={`${opcionBase} ${
+                                modalidad === 'hibrido'
+                                    ? 'border-[#2D6A4F] bg-[#EBF2EC] dark:border-green-700 dark:bg-salvia'
+                                    : 'border-[#DDD3C4] dark:border-white/15 hover:border-[#7E6D5C]'
+                            }`}
                         >
                             <Users2
-                                className={`w-5 h-5 mb-1 ${modalidad === 'hibrido' ? 'text-green-700' : 'text-muted-foreground'}`}
+                                className={`w-4 h-4 mb-1 ${
+                                    modalidad === 'hibrido' ? 'text-[#2D6A4F] dark:text-green-700' : 'text-[#7E6D5C]'
+                                }`}
                                 aria-hidden="true"
                             />
-                            <span className={`block text-sm font-medium ${modalidad === 'hibrido' ? 'text-green-700' : 'text-foreground'}`}>
+                            <span
+                                className={`block text-sm font-semibold leading-tight ${
+                                    modalidad === 'hibrido' ? 'text-[#2D6A4F] dark:text-green-700' : 'text-earth-900'
+                                }`}
+                            >
                                 Completo
                             </span>
-                            <span className="block text-xs text-muted-foreground">Con la práctica presencial</span>
+                            <span className="mt-0.5 block text-[11px] leading-snug text-[#7E6D5C] dark:text-piedra">
+                                Zoom + práctica presencial
+                            </span>
                             {precioDeOpcion.hibrido !== null && (
-                                <span className="block text-sm font-semibold text-foreground mt-1">{formatearPrecio(precioDeOpcion.hibrido, moneda)}</span>
+                                <span className="block text-sm font-bold text-earth-900 mt-1.5 tabular-nums">
+                                    {formatearPrecio(precioDeOpcion.hibrido, moneda)}
+                                </span>
                             )}
                         </button>
                         <button
                             type="button"
                             onClick={() => setModalidad('online')}
                             aria-pressed={modalidad === 'online'}
-                            className={`${opcionBase} ${modalidad === 'online'
-                                ? 'border-green-700 bg-green-700/10'
-                                : 'border-earth-900/15 hover:border-earth-900/40'
-                                }`}
+                            className={`${opcionBase} ${
+                                modalidad === 'online'
+                                    ? 'border-[#2D6A4F] bg-[#EBF2EC] dark:border-green-700 dark:bg-salvia'
+                                    : 'border-[#DDD3C4] dark:border-white/15 hover:border-[#7E6D5C]'
+                            }`}
                         >
                             <Monitor
-                                className={`w-5 h-5 mb-1 ${modalidad === 'online' ? 'text-green-700' : 'text-muted-foreground'}`}
+                                className={`w-4 h-4 mb-1 ${
+                                    modalidad === 'online' ? 'text-[#2D6A4F] dark:text-green-700' : 'text-[#7E6D5C]'
+                                }`}
                                 aria-hidden="true"
                             />
-                            <span className={`block text-sm font-medium ${modalidad === 'online' ? 'text-green-700' : 'text-foreground'}`}>
-                                Solo online
+                            <span
+                                className={`block text-sm font-semibold leading-tight ${
+                                    modalidad === 'online' ? 'text-[#2D6A4F] dark:text-green-700' : 'text-earth-900'
+                                }`}
+                            >
+                                100% Virtual
                             </span>
-                            <span className="block text-xs text-muted-foreground">Las clases, sin la práctica</span>
+                            <span className="mt-0.5 block text-[11px] leading-snug text-[#7E6D5C] dark:text-piedra">
+                                En vivo + grabaciones · todo el país
+                            </span>
                             {precioDeOpcion.online !== null && (
-                                <span className="block text-sm font-semibold text-foreground mt-1">{formatearPrecio(precioDeOpcion.online, moneda)}</span>
+                                <span className="block text-sm font-bold text-earth-900 mt-1.5 tabular-nums">
+                                    {formatearPrecio(precioDeOpcion.online, moneda)}
+                                </span>
                             )}
                         </button>
                     </div>
@@ -98,17 +143,17 @@ export function CourseSidebarClient() {
             )}
 
             {/* Price */}
-            <div className="text-center mb-6 pb-6 border-b border-earth-900/10 dark:border-white/10">
+            <div className="text-center mb-4 pb-4 border-b border-[#DDD3C4]/80 dark:border-white/10">
                 {codigoAplicado && precioActual ? (
                     // Viene con el código en el enlace: ve el precio que va a pagar.
                     <div className="flex flex-col items-center text-center">
-                        <span className="text-gray-400 line-through text-sm">
+                        <span className="text-[#7E6D5C] dark:text-piedra line-through text-sm tabular-nums">
                             {formatearPrecio(precioActual, moneda)}
                         </span>
-                        <span className="font-heading font-bold text-3xl text-green-700">
+                        <span className="font-heading font-bold text-3xl text-[#2D6A4F] dark:text-green-700 tabular-nums">
                             {formatearPrecio(precioFinal, moneda)}
                         </span>
-                        <span className="text-xs text-green-600 font-medium mt-1">
+                        <span className="text-xs text-[#2D6A4F] dark:text-green-700 font-semibold mt-1">
                             Con tu código {codigoAplicado}
                         </span>
                     </div>
@@ -125,21 +170,82 @@ export function CourseSidebarClient() {
                         moneda={moneda}
                     />
                 ) : (
-                    <p className="font-heading text-4xl font-bold text-green-700">Consultar</p>
+                    <p className="font-heading text-4xl font-bold text-[#2D6A4F] dark:text-green-700">Consultar</p>
+                )}
+
+                {/* Beneficios pago único UY: 10% menos de a dos + Tarjeta de regalo */}
+                {mostrarBeneficiosPagoUnico && precioDeADos !== null && (
+                    <div className="mt-3.5 space-y-2 text-left">
+                        <div className="rounded-xl bg-[#F2EAE0] dark:bg-arena border border-[#DDD3C4] dark:border-filete px-3 py-2">
+                            <p className="text-xs leading-snug text-earth-900">
+                                Viniendo de a dos: <strong className="font-semibold">10% menos c/u</strong>{' '}
+                                (
+                                <span className="font-semibold text-[#2D6A4F] dark:text-green-700 tabular-nums">
+                                    {formatearPrecio(precioDeADos, moneda)}
+                                </span>{' '}
+                                por persona)
+                            </p>
+                            <a
+                                href={whatsappDeADosLink}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="mt-1 inline-flex items-center gap-1 text-[11px] font-semibold text-[#2D6A4F] dark:text-green-700 hover:underline"
+                            >
+                                Coordinar inscripción de a dos por WhatsApp
+                            </a>
+                        </div>
+
+                        <details
+                            open={regaloAbierto}
+                            onToggle={(e) => setRegaloAbierto(e.currentTarget.open)}
+                            className="group/regalo rounded-xl bg-[#FAF6F1] dark:bg-arena/70 border border-[#DDD3C4] dark:border-filete"
+                        >
+                            <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-3 py-2 text-xs font-medium text-earth-900 select-none [&::-webkit-details-marker]:hidden">
+                                <span className="flex items-center gap-2 min-w-0">
+                                    <Gift
+                                        className="w-4 h-4 text-[#C75B39] dark:text-terracota flex-shrink-0"
+                                        aria-hidden="true"
+                                    />
+                                    <span className="leading-snug">
+                                        ¿Es para regalar? Tarjeta de regalo personalizada
+                                    </span>
+                                </span>
+                                <span className="flex items-center gap-1.5 flex-shrink-0">
+                                    {esOrigenRegalo && (
+                                        <span className="rounded-full bg-[#C75B39]/15 px-2 py-0.5 text-[10px] font-semibold text-[#C75B39] dark:bg-terracota/20 dark:text-terracota whitespace-nowrap">
+                                            Modo regalo
+                                        </span>
+                                    )}
+                                    <ChevronDown
+                                        className="w-3.5 h-3.5 text-[#7E6D5C] transition-transform group-open/regalo:rotate-180"
+                                        aria-hidden="true"
+                                    />
+                                </span>
+                            </summary>
+                            <div className="border-t border-[#DDD3C4]/70 dark:border-filete px-3 py-2.5 text-xs leading-relaxed text-foreground/80 space-y-1.5">
+                                <p>
+                                    Reservás con tus datos para cuidar la sorpresa, subís el comprobante y nos pasás el nombre por WhatsApp.
+                                </p>
+                                <p>
+                                    Te enviamos la tarjeta personalizada lista para imprimir o mandar.
+                                </p>
+                                <p>
+                                    Si no le calzan las fechas, puede pasarse a 100% virtual o cambiar de curso sin problema.
+                                </p>
+                            </div>
+                        </details>
+                    </div>
                 )}
             </div>
 
-
             {/* CTA Buttons — van pegados al precio para que en un portátil de
-                1366x768 el botón entre en el primer golpe de vista de la tarjeta.
-                Los datos del curso quedan abajo: se repiten en el cuerpo de la
-                página (Horarios, Programa) y en los CTA del contenido. */}
-            <div className="space-y-3">
+                1280x720 / 1366x768 el botón entre en el primer golpe de vista. */}
+            <div className="space-y-2.5">
                 <CountdownTimer
                     targetDate={curso.descuento_fecha_fin}
                     variant="subtle"
                     label={descuentoPorcentaje ? 'Tiempo restante del descuento:' : 'Tu código de descuento vence en:'}
-                    className="mb-2 border-amber-100 bg-amber-50/50 dark:border-amber-900/30 dark:bg-amber-950/20"
+                    className="mb-1 border-[#DDD3C4] bg-[#FAF6F1] dark:border-filete dark:bg-arena"
                 />
 
                 <EnrollButton />
@@ -148,67 +254,59 @@ export function CourseSidebarClient() {
                     href={whatsappLink}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex h-11 w-full items-center justify-center rounded-md border border-earth-900/25 bg-background px-6 text-sm font-medium text-foreground transition-colors hover:border-earth-900/50 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                    className="inline-flex h-11 w-full items-center justify-center rounded-md border border-[#DDD3C4] dark:border-filete bg-background px-6 text-sm font-medium text-earth-900 transition-colors hover:border-[#7E6D5C] hover:bg-[#FAF6F1] dark:hover:bg-arena focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                 >
-                    <Phone className="w-4 h-4 mr-2" aria-hidden="true" />
+                    <Phone className="w-4 h-4 mr-2 text-[#2D6A4F] dark:text-green-700" aria-hidden="true" />
                     Consultar por WhatsApp
                 </a>
             </div>
 
             {/* Quick Info */}
-            <div className="space-y-4 mt-6">
+            <div className="space-y-3.5 mt-5 pt-4 border-t border-[#DDD3C4]/70 dark:border-white/10">
                 {curso.duracion && (
                     <div className="flex items-center gap-3 text-foreground">
-                        <Clock className="w-5 h-5 text-green-700 flex-shrink-0" aria-hidden="true" />
+                        <Clock className="w-5 h-5 text-[#2D6A4F] dark:text-green-700 flex-shrink-0" aria-hidden="true" />
                         <div>
-                            <p className="text-sm text-muted-foreground">Duración</p>
-                            <p className="font-medium">{curso.duracion}</p>
+                            <p className="text-xs text-[#7E6D5C] dark:text-piedra">Duración</p>
+                            <p className="text-sm font-medium">{curso.duracion}</p>
                         </div>
                     </div>
                 )}
                 {(curso.lugar || curso.lugar_a_confirmar) && (
                     <div className="flex items-center gap-3 text-foreground">
-                        <MapPin className="w-5 h-5 text-green-700 flex-shrink-0" aria-hidden="true" />
+                        <MapPin className="w-5 h-5 text-[#2D6A4F] dark:text-green-700 flex-shrink-0" aria-hidden="true" />
                         <div>
-                            <p className="text-sm text-muted-foreground">Lugar</p>
-                            <p className="font-medium">
-                                {curso.lugar_a_confirmar ? (
-                                    curso.departamento_probable
+                            <p className="text-xs text-[#7E6D5C] dark:text-piedra">Lugar</p>
+                            <p className="text-sm font-medium">
+                                {curso.lugar_a_confirmar
+                                    ? curso.departamento_probable
                                         ? `${curso.departamento_probable} (dirección a confirmar)`
                                         : 'A definir'
-                                ) : curso.lugar}
+                                    : curso.lugar}
                             </p>
                         </div>
                     </div>
                 )}
                 <div className="flex items-center gap-3 text-foreground">
-                    <Calendar className="w-5 h-5 text-green-700 flex-shrink-0" aria-hidden="true" />
+                    <Calendar className="w-5 h-5 text-[#2D6A4F] dark:text-green-700 flex-shrink-0" aria-hidden="true" />
                     <div>
-                        <p className="text-sm text-muted-foreground">Inicio</p>
-                        <p className="font-medium">
+                        <p className="text-xs text-[#7E6D5C] dark:text-piedra">Inicio</p>
+                        <p className="text-sm font-medium">
                             {curso.fecha_a_confirmar
                                 ? 'Fecha a confirmar'
-                                : formatearFechaLarga(curso.fecha_inicio) || 'Consultar'
-                            }
+                                : formatearFechaLarga(curso.fecha_inicio) || 'Consultar'}
                         </p>
                     </div>
                 </div>
             </div>
 
-            {/*
-              * Va DEBAJO del botón a propósito. Con el bloque arriba, la sidebar
-              * pasaba de 561px a 970px contra ~804px de alto útil en una pantalla
-              * de 900: al hacerse sticky, el CTA quedaba cortado abajo y no había
-              * forma de llegar a él. Acá abajo, si algo se corta es la
-              * tranquilización —que además se repite en los CTA del contenido—
-              * y nunca el botón.
-              */}
+            {/* Va DEBAJO del botón a propósito para que nunca corte el CTA sticky */}
             <PaymentTerms
                 cantidadCuotas={curso.cantidad_cuotas}
                 precioCuota={precioCuota ?? precioFinal}
                 moneda={moneda}
                 variant="full"
-                className="mt-6"
+                className="mt-5"
             />
         </div>
     );

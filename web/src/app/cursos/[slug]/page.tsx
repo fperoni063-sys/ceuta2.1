@@ -19,6 +19,7 @@ import { ImageCarousel } from '@/components/cursos/ImageCarousel';
 import { CourseVideo } from '@/components/cursos/CourseVideo';
 import { CourseIntro } from '@/components/cursos/CourseIntro';
 import { etiquetasDeCurso, etiquetaCategoria, etiquetaModalidad } from '@/lib/utils/courseLabels';
+import { calcularDescuento, formatearFechaMedia } from '@/lib/utils/discountUtils';
 
 interface Docente {
     nombre: string;
@@ -282,78 +283,124 @@ function formatPrice(price: number | null): string {
 function CourseHeader({ curso }: { curso: CourseFullData }) {
     // Priority: imagen_hero > imagen_portada > elegant fallback
     const heroImage = curso.imagen_hero || curso.imagen_portada;
+    const esHibridoConOnline = curso.modalidad === 'hibrido' && curso.permite_online === true;
+
+    const descuentoHero = curso.precio
+        ? calcularDescuento({
+            precioOriginal: curso.precio,
+            descuentoPorcentaje: curso.descuento_porcentaje,
+            cuposTotales: curso.descuento_cupos_totales,
+            cuposUsados: curso.descuento_cupos_usados ?? 0,
+            etiqueta: curso.descuento_etiqueta,
+            fechaFin: curso.descuento_fecha_fin,
+        })
+        : null;
+
+    const fechaDescuentoHero = descuentoHero?.fechaFin
+        ? formatearFechaMedia(descuentoHero.fechaFin)
+        : '';
+    const esAnticipada = Boolean(
+        curso.es_inscripcion_anticipada ||
+        (descuentoHero?.etiqueta && /anticipad/i.test(descuentoHero.etiqueta))
+    );
+    const etiquetaDescuentoHero = descuentoHero?.tieneDescuento
+        ? `${descuentoHero.porcentaje}% ${esAnticipada ? 'anticipada' : 'OFF'}${fechaDescuentoHero ? ` · hasta ${fechaDescuentoHero}` : ''}`
+        : null;
+
+    const inicioHero = curso.fecha_a_confirmar
+        ? 'Inicio a confirmar'
+        : curso.fecha_inicio
+            ? `Inicia ${formatearFechaMedia(curso.fecha_inicio)}`
+            : null;
+    const modalidadHero = esHibridoConOnline
+        ? 'Completo o 100% virtual'
+        : etiquetaModalidad(curso.modalidad);
+    const metaHero = [inicioHero, modalidadHero].filter((item): item is string => Boolean(item));
+
+    const etiquetas = etiquetasDeCurso(curso);
+    const variantes = ['default', 'secondary', 'accent'] as const;
 
     return (
         <div className="relative">
-            {/* Hero Image con título integrado.
-                En una pantalla grande la foto a todo el ancho quedaba estirada en una
-                franja de 8 a 1, borrosa y con las cabezas cortadas. Desde 2xl tiene un
-                ancho máximo y va sobre la misma foto difuminada. */}
-            <div className="relative h-[240px] md:h-[320px] lg:h-[400px] 2xl:h-[460px] w-full overflow-hidden 2xl:bg-earth-900">
+            {/* Hero editorial: marco max-w-[1440px] sobre blur desde xl para evitar
+                estiramiento en laptops 1280-1440px, y scrim cálido Nogal siempre visible. */}
+            <div className="relative min-h-[260px] h-[270px] sm:h-[310px] lg:h-[370px] xl:h-[410px] w-full overflow-hidden xl:bg-[#1e140b]">
                 {heroImage ? (
                     <>
-                        <div className="absolute inset-0 hidden 2xl:block" aria-hidden="true">
+                        <div className="absolute inset-0 hidden xl:block" aria-hidden="true">
                             <Image
                                 src={heroImage}
                                 alt=""
                                 fill
                                 sizes="640px"
-                                className="object-cover blur-2xl scale-110 opacity-70 saturate-150"
+                                className="object-cover blur-2xl scale-110 opacity-65 saturate-125"
                             />
                         </div>
-                        <div className="absolute inset-0 2xl:left-1/2 2xl:right-auto 2xl:w-full 2xl:max-w-[1440px] 2xl:-translate-x-1/2 2xl:[mask-image:linear-gradient(to_right,transparent,black_5%,black_95%,transparent)]">
+                        <div className="absolute inset-0 xl:left-1/2 xl:right-auto xl:w-full xl:max-w-[1440px] xl:-translate-x-1/2 xl:[mask-image:linear-gradient(to_right,transparent,black_4%,black_96%,transparent)]">
                             <Image
                                 src={heroImage}
                                 alt={curso.nombre}
                                 fill
-                                sizes="(min-width: 1536px) 1440px, 100vw"
-                                className="object-cover"
+                                sizes="(min-width: 1280px) 1440px, 100vw"
+                                className="object-cover object-[50%_45%]"
                                 priority
                             />
                         </div>
-                        <div className="absolute inset-x-0 bottom-0 hidden h-2/3 bg-gradient-to-t from-black/50 to-transparent lg:block" aria-hidden="true" />
+                        <div
+                            className="absolute inset-0 bg-gradient-to-t from-[#1e140b]/88 via-[#1e140b]/40 to-black/20"
+                            aria-hidden="true"
+                        />
                     </>
                 ) : (
                     /* Elegant fallback - earth tones with side margins */
-                    <div className="w-full h-full relative bg-earth-800">
+                    <div className="w-full h-full relative bg-[#2a1d11]">
                         {/* Side bars for letterbox effect */}
-                        <div className="absolute inset-y-0 left-0 w-[10%] bg-earth-900/60" />
-                        <div className="absolute inset-y-0 right-0 w-[10%] bg-earth-900/60" />
+                        <div className="absolute inset-y-0 left-0 w-[10%] bg-[#1e140b]/60" />
+                        <div className="absolute inset-y-0 right-0 w-[10%] bg-[#1e140b]/60" />
                         {/* Subtle texture and branding */}
                         <div className="absolute inset-0 flex items-center justify-center">
                             <span className="text-white/5 font-heading text-[8rem] md:text-[12rem] tracking-[0.3em] select-none">
                                 CEUTA
                             </span>
                         </div>
+                        <div
+                            className="absolute inset-0 bg-gradient-to-t from-[#1e140b]/88 via-[#1e140b]/40 to-black/20"
+                            aria-hidden="true"
+                        />
                     </div>
                 )}
 
-                {/* Title Container - ahora DENTRO de la imagen */}
-                <div className="absolute bottom-0 left-0 right-0 p-4 md:p-6">
+                {/* Title Container - dentro de la imagen con contraste AA sobre scrim Nogal */}
+                <div className="absolute bottom-0 left-0 right-0 p-4 pb-5 md:p-6 md:pb-7">
                     <Container>
-                        {/* Etiquetas traducidas. Antes se imprimían los enums crudos
-                            y lo primero que se leía era "ninguno hibrido
-                            todos_los_niveles" arriba del título. */}
-                        {(() => {
-                            const etiquetas = etiquetasDeCurso(curso);
-                            if (etiquetas.length === 0) return null;
-                            const variantes = ['default', 'secondary', 'accent'] as const;
-                            return (
-                                <div className="flex flex-wrap gap-2 mb-2">
-                                    {etiquetas.map((e, i) => (
-                                        <Badge key={e} variant={variantes[i % variantes.length]}>{e}</Badge>
-                                    ))}
-                                </div>
-                            );
-                        })()}
-                        <h1 className="font-heading text-xl md:text-4xl font-bold text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]">
+                        {(etiquetas.length > 0 || etiquetaDescuentoHero || curso.es_inscripcion_anticipada) && (
+                            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 mb-2.5">
+                                {etiquetas.map((e, i) => (
+                                    <Badge key={e} variant={variantes[i % variantes.length]}>{e}</Badge>
+                                ))}
+                                {etiquetaDescuentoHero ? (
+                                    <span className="inline-flex items-center rounded-full bg-[#C75B39] px-2.5 py-0.5 text-xs font-semibold text-[#FAF6F1] shadow-sm">
+                                        {etiquetaDescuentoHero}
+                                    </span>
+                                ) : curso.es_inscripcion_anticipada ? (
+                                    <span className="inline-flex items-center rounded-full bg-[#F2EAE0]/95 border border-[#DDD3C4] px-2.5 py-0.5 text-xs font-semibold text-[#3D2914] shadow-sm">
+                                        Inscripciones anticipadas
+                                    </span>
+                                ) : null}
+                            </div>
+                        )}
+                        <h1 className="font-heading text-2xl sm:text-3xl md:text-4xl font-bold text-[#FAF6F1] leading-tight drop-shadow-[0_2px_8px_rgba(0,0,0,0.65)]">
                             {curso.nombre}
                         </h1>
-                        {curso.es_inscripcion_anticipada && (
-                            <div className="mt-3 inline-flex items-center gap-2 bg-yellow-400 text-yellow-900 px-4 py-2 rounded-full font-bold shadow-lg transform hover:scale-105 transition-transform">
-                                <span className="animate-pulse">✨</span>
-                                ¡Inscripciones Anticipadas Abiertas!
-                            </div>
+                        {metaHero.length > 0 && (
+                            <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs sm:text-sm font-medium text-[#FAF6F1]/90 drop-shadow-[0_1px_4px_rgba(0,0,0,0.65)]">
+                                {metaHero.map((item, idx) => (
+                                    <span key={item} className="inline-flex items-center gap-2">
+                                        {idx > 0 && <span aria-hidden="true" className="text-[#FAF6F1]/50">·</span>}
+                                        <span>{item}</span>
+                                    </span>
+                                ))}
+                            </p>
                         )}
                     </Container>
                 </div>
@@ -402,9 +449,52 @@ function toEnrollData(curso: CourseFullData): CourseEnrollData {
 function CourseContent({ curso, programa }: { curso: CourseFullData; programa: ProgramaClase[] }) {
     return (
         <div className="space-y-8">
-            {/* El video, el hook y "¿Para quién es?" se movieron a <CourseIntro>,
-                que se renderiza ARRIBA de la tarjeta de precio. Ver el comentario
-                de ese componente para el porqué. */}
+            {/* El video, el hook, la tira clave y "¿Para quién es?" se renderizan
+                en <CourseIntro>, ARRIBA de la tarjeta de precio. */}
+
+            {/* Schedule / Logística */}
+            {(curso.dia_teorico || curso.dia_practico) && (
+                <section>
+                    <h2 className="font-heading text-2xl font-bold text-earth-900 mb-4">
+                        Horarios
+                    </h2>
+                    <div className="grid md:grid-cols-2 gap-4">
+                        {curso.dia_teorico && (
+                            <div className="bg-[#FAF6F1] dark:bg-arena rounded-xl p-4 sm:p-5 border border-[#DDD3C4] dark:border-filete">
+                                <h3 className="font-semibold text-earth-900 mb-1.5">Clases Teóricas</h3>
+                                <p className="text-earth-900/75 dark:text-foreground/80">{curso.dia_teorico}</p>
+                                {curso.horario_teorico && (
+                                    <p className="text-earth-900/75 dark:text-foreground/80">{curso.horario_teorico}</p>
+                                )}
+                            </div>
+                        )}
+                        {curso.dia_practico && (
+                            <div className="bg-[#FAF6F1] dark:bg-arena rounded-xl p-4 sm:p-5 border border-[#DDD3C4] dark:border-filete">
+                                <h3 className="font-semibold text-earth-900 mb-1.5">Clases Prácticas</h3>
+                                <p className="text-earth-900/75 dark:text-foreground/80">{curso.dia_practico}</p>
+                                {curso.horario_practico && (
+                                    <p className="text-earth-900/75 dark:text-foreground/80">{curso.horario_practico}</p>
+                                )}
+                            </div>
+                        )}
+                    </div>
+                </section>
+            )}
+
+            {/* Gallery / Carousel — más arriba para mostrar fotos reales de prácticos temprano */}
+            {curso.galeria && curso.galeria.length > 0 && (
+                <section>
+                    <div className="mb-3">
+                        <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#7E6D5C] dark:text-piedra">
+                            Galería documental
+                        </p>
+                        <h2 className="font-heading text-xl sm:text-2xl font-bold text-earth-900 mt-0.5">
+                            En fotos: el curso y la práctica
+                        </h2>
+                    </div>
+                    <ImageCarousel images={curso.galeria} />
+                </section>
+            )}
 
             {/* Que vas a lograr / Description */}
             {(curso.que_vas_a_lograr && curso.que_vas_a_lograr.length > 0) ? (
@@ -412,13 +502,13 @@ function CourseContent({ curso, programa }: { curso: CourseFullData; programa: P
                     <h2 className="font-heading text-2xl font-bold text-earth-900 mb-4">
                         ¿Qué vas a lograr?
                     </h2>
-                    <ul className="space-y-4">
+                    <ul className="space-y-3.5">
                         {curso.que_vas_a_lograr.map((item, idx) => (
-                            <li key={idx} className="flex items-start gap-3 bg-white/50 dark:bg-white/5 p-4 rounded-lg border border-earth-900/10">
-                                <span className="text-green-600 mt-1">
-                                    <CheckCircle className="w-6 h-6" />
+                            <li key={idx} className="flex items-start gap-3 bg-[#FAF6F1]/65 dark:bg-white/5 p-4 rounded-xl border border-[#DDD3C4]/80 dark:border-filete">
+                                <span className="text-[#2D6A4F] dark:text-green-700 mt-1 flex-shrink-0">
+                                    <CheckCircle className="w-5 h-5" />
                                 </span>
-                                <span className="text-lg text-foreground/80 leading-relaxed">{item}</span>
+                                <span className="text-base sm:text-lg text-foreground/85 leading-relaxed">{item}</span>
                             </li>
                         ))}
                     </ul>
@@ -432,42 +522,6 @@ function CourseContent({ curso, programa }: { curso: CourseFullData; programa: P
                         {curso.descripcion.split('\n').map((paragraph, idx) => (
                             <p key={idx}>{paragraph}</p>
                         ))}
-                    </div>
-                </section>
-            )}
-
-            {/* Gallery / Carousel */}
-            {curso.galeria && curso.galeria.length > 0 && (
-                <section>
-                    <ImageCarousel images={curso.galeria} />
-                </section>
-            )}
-
-            {/* Schedule */}
-            {(curso.dia_teorico || curso.dia_practico) && (
-                <section>
-                    <h2 className="font-heading text-2xl font-bold text-earth-900 mb-4">
-                        Horarios
-                    </h2>
-                    <div className="grid md:grid-cols-2 gap-4">
-                        {curso.dia_teorico && (
-                            <div className="bg-cream/20 rounded-lg p-4">
-                                <h3 className="font-semibold text-earth-900 mb-2">Clases Teóricas</h3>
-                                <p className="text-earth-900/70">{curso.dia_teorico}</p>
-                                {curso.horario_teorico && (
-                                    <p className="text-earth-900/70">{curso.horario_teorico}</p>
-                                )}
-                            </div>
-                        )}
-                        {curso.dia_practico && (
-                            <div className="bg-cream/20 rounded-lg p-4">
-                                <h3 className="font-semibold text-earth-900 mb-2">Clases Prácticas</h3>
-                                <p className="text-earth-900/70">{curso.dia_practico}</p>
-                                {curso.horario_practico && (
-                                    <p className="text-earth-900/70">{curso.horario_practico}</p>
-                                )}
-                            </div>
-                        )}
                     </div>
                 </section>
             )}
@@ -494,22 +548,28 @@ function CourseContent({ curso, programa }: { curso: CourseFullData; programa: P
 
             {/* Testimonios Section */}
             {curso.testimonios && curso.testimonios.length > 0 && (
-                <section className="bg-accent/5 rounded-2xl p-8 border border-accent/10">
+                <section className="bg-[#FAF6F1] dark:bg-arena rounded-2xl p-6 sm:p-8 border border-[#DDD3C4] dark:border-filete">
                     <h2 className="font-heading text-2xl font-bold text-earth-900 mb-6 flex items-center gap-2">
-                        <Quote className="w-6 h-6 text-green-700" />
+                        <Quote className="w-6 h-6 text-[#2D6A4F] dark:text-green-700" />
                         Lo que dicen nuestros alumnos
                     </h2>
                     <div className="grid md:grid-cols-2 gap-6">
                         {curso.testimonios.map((testimonio) => (
-                            <div key={testimonio.id} className="bg-white dark:bg-card p-6 rounded-xl shadow-sm border border-earth-900/5">
-                                <p className="italic text-foreground/80 mb-4">"{testimonio.texto}"</p>
+                            <div key={testimonio.id} className="bg-white dark:bg-card p-6 rounded-xl shadow-sm border border-[#DDD3C4]/70 dark:border-filete">
+                                <p className="italic text-foreground/85 leading-relaxed mb-4">"{testimonio.texto}"</p>
                                 <div className="flex items-center gap-3">
                                     {testimonio.foto_url ? (
-                                        <div className="relative w-10 h-10 rounded-full overflow-hidden">
-                                            <Image src={testimonio.foto_url} alt={testimonio.nombre} fill className="object-cover" />
+                                        <div className="relative w-10 h-10 rounded-full overflow-hidden border border-[#DDD3C4] dark:border-filete flex-shrink-0">
+                                            <Image
+                                                src={testimonio.foto_url}
+                                                alt={testimonio.nombre}
+                                                fill
+                                                sizes="40px"
+                                                className="object-cover object-[50%_18%]"
+                                            />
                                         </div>
                                     ) : (
-                                        <div className="w-10 h-10 bg-green-100 rounded-full flex items-center justify-center text-green-700 font-bold">
+                                        <div className="w-10 h-10 bg-[#EBF2EC] dark:bg-salvia rounded-full flex items-center justify-center text-[#2D6A4F] dark:text-green-700 font-bold flex-shrink-0">
                                             {testimonio.nombre.charAt(0)}
                                         </div>
                                     )}
@@ -531,48 +591,55 @@ function CourseContent({ curso, programa }: { curso: CourseFullData; programa: P
             )}
 
             {/* Certification */}
-            {/* Target Audience and Prerequisites removed */}
             {curso.certificacion && (
                 <section>
                     <h2 className="font-heading text-2xl font-bold text-earth-900 mb-4 flex items-center gap-2">
-                        <Award className="w-6 h-6 text-green-700" />
+                        <Award className="w-6 h-6 text-[#2D6A4F] dark:text-green-700" />
                         Certificación
                     </h2>
-                    <div className="bg-accent/10 rounded-lg p-6 border border-accent/20">
-                        <p className="text-earth-900">{curso.certificacion}</p>
+                    <div className="bg-[#FAF6F1] dark:bg-arena rounded-xl p-6 border border-[#DDD3C4] dark:border-filete">
+                        <p className="text-earth-900/90 dark:text-foreground/90 leading-relaxed">{curso.certificacion}</p>
                     </div>
                 </section>
             )}
 
-            {/* Teacher Section */}
+            {/* Teacher Section — Editorial boutique con retrato sin recortes */}
             {curso.docentes && (
-                <section className="bg-background rounded-xl shadow-sm border border-earth-900/10 p-6 md:p-8">
-                    <h2 className="font-heading text-2xl font-bold text-earth-900 mb-6 flex items-center gap-2">
-                        <User className="w-6 h-6 text-green-700" />
-                        Docente
-                    </h2>
-                    <div className="flex flex-col md:flex-row gap-6 items-start">
-                        <div className="relative w-32 h-32 md:w-40 md:h-40 rounded-full overflow-hidden border-4 border-green-50 flex-shrink-0">
+                <section className="rounded-2xl bg-[#FAF6F1] dark:bg-arena border border-[#DDD3C4] dark:border-filete p-6 md:p-8 shadow-sm">
+                    <div className="flex flex-col sm:flex-row gap-6 items-start">
+                        <div className="relative w-28 h-36 sm:w-32 sm:h-40 rounded-2xl overflow-hidden border border-[#DDD3C4] dark:border-filete bg-[#F2EAE0] dark:bg-card shadow-sm flex-shrink-0">
                             {curso.docentes.foto_url ? (
                                 <Image
                                     src={curso.docentes.foto_url}
                                     alt={curso.docentes.nombre}
                                     fill
-                                    className="object-cover"
+                                    sizes="128px"
+                                    className="object-cover object-[50%_18%]"
                                 />
                             ) : (
-                                <div className="w-full h-full bg-gray-200 flex items-center justify-center text-gray-400">
-                                    <User className="w-12 h-12" />
+                                <div className="w-full h-full flex items-center justify-center text-[#7E6D5C]">
+                                    <User className="w-10 h-10" />
                                 </div>
                             )}
                         </div>
-                        <div>
-                            <h3 className="font-bold text-xl text-earth-900 mb-2">{curso.docentes.nombre}</h3>
-                            <div className="prose prose-sm text-foreground/80">
-                                {curso.docentes.descripcion && curso.docentes.descripcion.split('\n').map((p, i) => (
-                                    <p key={i}>{p}</p>
-                                ))}
-                            </div>
+                        <div className="min-w-0 flex-1">
+                            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#C75B39] dark:text-terracota mb-1">
+                                Docente a cargo
+                            </p>
+                            <h2 className="font-heading text-2xl sm:text-[1.65rem] font-bold text-earth-900 leading-snug mb-3">
+                                {curso.docentes.nombre}
+                            </h2>
+                            {curso.docentes.descripcion && (
+                                <div className="space-y-2.5 text-base text-earth-900/85 dark:text-foreground/85 leading-relaxed">
+                                    {curso.docentes.descripcion
+                                        .split('\n')
+                                        .map((p) => p.trim())
+                                        .filter(Boolean)
+                                        .map((p, i) => (
+                                            <p key={i}>{p}</p>
+                                        ))}
+                                </div>
+                            )}
                         </div>
                     </div>
                 </section>
@@ -658,7 +725,7 @@ export default async function CourseDetailPage({ params }: PageProps) {
     const programa = await getPrograma(curso.id);
 
     return (
-        <main className="pb-16">
+        <main className="pb-28 md:pb-16">
             <CourseTracker courseId={curso.id} />
             <script
                 type="application/ld+json"
@@ -721,6 +788,11 @@ export default async function CourseDetailPage({ params }: PageProps) {
                                 videoUrl={curso.video_url}
                                 hook={curso.transformacion_hook}
                                 publicoObjetivo={curso.publico_objetivo}
+                                fechaInicio={curso.fecha_inicio}
+                                fechaAConfirmar={curso.fecha_a_confirmar}
+                                duracion={curso.duracion}
+                                esHibridoConOnline={curso.modalidad === 'hibrido' && curso.permite_online === true}
+                                modalidad={curso.modalidad}
                             />
                         </div>
 

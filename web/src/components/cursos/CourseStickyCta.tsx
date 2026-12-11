@@ -30,7 +30,7 @@ const UMBRAL_PRIMERA_PANTALLA = 500;
 
 export function CourseStickyCta() {
     const {
-        curso, precioActual, precioFinal, precioCuota, tieneDescuento,
+        curso, esHibridoConOnline, modalidad, precioActual, precioFinal, precioCuota, tieneDescuento,
         moneda, openModal, isModalOpen, anchorNode,
     } = useCourseEnroll();
 
@@ -99,15 +99,42 @@ export function CourseStickyCta() {
         };
     }, [visible, syncHeight]);
 
-    // Limpiar al desmontar para no dejar el offset colgado en otras páginas.
+    // Marcar visibilidad global para ocultar el botón flotante duplicado de WhatsApp en móvil.
+    useEffect(() => {
+        if (visible) {
+            document.documentElement.dataset.ceutaStickyCta = 'visible';
+        } else {
+            delete document.documentElement.dataset.ceutaStickyCta;
+        }
+    }, [visible]);
+
+    // Limpiar al desmontar para no dejar el offset ni el flag colgados en otras páginas.
     useEffect(() => () => {
         document.documentElement.style.removeProperty('--ceuta-cta-h');
+        delete document.documentElement.dataset.ceutaStickyCta;
     }, []);
 
     if (!mounted) return null;
 
     // ---- Contenido del precio (respeta exactamente el estado de la base) ----
     const hayPrecio = precioActual !== null && precioActual !== undefined && precioFinal !== null;
+
+    const porcentajeDescuentoActivo =
+        tieneDescuento && precioActual && precioFinal !== null && precioActual > precioFinal
+            ? Math.round(((precioActual - precioFinal) / precioActual) * 100)
+            : null;
+
+    const etiquetaModalidad = esHibridoConOnline
+        ? (modalidad === 'online' ? '100% Virtual' : 'Completo')
+        : null;
+
+    const textoPago = precioCuota
+        ? `1ª cuota · curso ${formatearPrecio(precioFinal, moneda)}`
+        : 'Pago único';
+
+    const sublineaPrecio = etiquetaModalidad
+        ? `${etiquetaModalidad} · ${textoPago}`
+        : textoPago;
 
     // Urgencia real: la fecha de inicio del curso, no una promo inventada.
     //
@@ -146,14 +173,14 @@ export function CourseStickyCta() {
             data-visible={visible ? 'true' : 'false'}
             className={[
                 'fixed inset-x-0 bottom-0 z-40',
-                'border-t border-border bg-background/95 backdrop-blur-md',
-                'shadow-[0_-4px_20px_-6px_rgba(0,0,0,0.18)] dark:shadow-[0_-4px_20px_-6px_rgba(0,0,0,0.6)]',
+                'border-t border-[#DDD3C4] dark:border-filete bg-background/95 backdrop-blur-md',
+                'shadow-[0_-4px_20px_-6px_rgba(30,20,11,0.16)] dark:shadow-[0_-4px_20px_-6px_rgba(0,0,0,0.6)]',
                 'transition-transform duration-300 ease-out motion-reduce:transition-none',
                 visible ? 'translate-y-0' : 'translate-y-full pointer-events-none',
             ].join(' ')}
             style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
         >
-            <div className="mx-auto flex max-w-3xl items-center gap-3 px-4 py-2.5 sm:gap-4 sm:px-6 sm:py-3">
+            <div className="mx-auto flex max-w-3xl items-center gap-2.5 px-3.5 py-2 sm:gap-4 sm:px-6 sm:py-2.5">
 
                 {/* Bloque de precio */}
                 <div className="min-w-0 flex-1">
@@ -162,30 +189,32 @@ export function CourseStickyCta() {
                             {/* El número grande es lo que hay que pagar para entrar
                                 (la 1ª cuota), igual que en la sidebar. Si mostrara el
                                 total, la barra contradiría a la tarjeta de precio. */}
-                            <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                            <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
                                 {tieneDescuento && !precioCuota && (
-                                    <span className="text-xs text-muted-foreground line-through tabular-nums">
+                                    <span className="text-[11px] text-[#7E6D5C] dark:text-piedra line-through tabular-nums">
                                         {formatearPrecio(precioActual, moneda)}
                                     </span>
                                 )}
-                                <span className="font-heading text-xl font-bold leading-none text-green-700 tabular-nums sm:text-2xl">
+                                <span className="font-heading text-lg font-bold leading-none text-[#2D6A4F] dark:text-green-700 tabular-nums sm:text-2xl">
                                     {formatearPrecio(precioCuota ?? precioFinal, moneda)}
                                 </span>
+                                {porcentajeDescuentoActivo !== null && porcentajeDescuentoActivo > 0 && (
+                                    <span className="inline-flex items-center rounded-full bg-[#C75B39] px-1.5 py-0.5 text-[10px] font-bold leading-none text-[#FAF6F1] tabular-nums">
+                                        -{porcentajeDescuentoActivo}%
+                                    </span>
+                                )}
                             </div>
-                            {/* A 375px entra una sola línea: la urgencia va abajo,
-                                en la franja de ancho completo. */}
-                            <p className="mt-1 truncate text-[11px] leading-tight text-muted-foreground sm:text-xs">
-                                {precioCuota
-                                    ? `1ª cuota · curso ${formatearPrecio(precioFinal, moneda)}`
-                                    : 'Pago único'}
+                            {/* A 375px entra una sola línea con modalidad + pago */}
+                            <p className="mt-1 truncate text-[11px] font-medium leading-tight text-[#7E6D5C] dark:text-piedra sm:text-xs">
+                                {sublineaPrecio}
                             </p>
                         </>
                     ) : (
                         <>
-                            <span className="font-heading text-lg font-bold leading-none text-green-700 sm:text-xl">
+                            <span className="font-heading text-lg font-bold leading-none text-[#2D6A4F] dark:text-green-700 sm:text-xl">
                                 Consultar precio
                             </span>
-                            <p className="mt-1 truncate text-[11px] leading-tight text-muted-foreground sm:text-xs">
+                            <p className="mt-1 truncate text-[11px] leading-tight text-[#7E6D5C] dark:text-piedra sm:text-xs">
                                 Te lo pasamos por WhatsApp
                             </p>
                         </>
@@ -200,7 +229,7 @@ export function CourseStickyCta() {
                         rel="noopener noreferrer"
                         aria-label="Consultar este curso por WhatsApp"
                         tabIndex={visible ? 0 : -1}
-                        className="flex h-11 w-11 items-center justify-center rounded-md border border-border text-[#25D366] transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                        className="flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-md border border-[#DDD3C4] dark:border-filete text-[#25D366] transition-colors hover:bg-[#FAF6F1] dark:hover:bg-arena focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                     >
                         <svg viewBox="0 0 24 24" fill="currentColor" className="h-5 w-5" aria-hidden="true">
                             <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.008-.57-.008-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.272-.57-.421" />
@@ -211,7 +240,7 @@ export function CourseStickyCta() {
                         type="button"
                         onClick={() => openModal('sticky_bar')}
                         tabIndex={visible ? 0 : -1}
-                        className="inline-flex h-11 items-center justify-center rounded-md bg-[#2d6a4f] px-4 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#255a42] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:px-6"
+                        className="inline-flex h-10 sm:h-11 items-center justify-center rounded-md bg-[#2D6A4F] px-3.5 text-sm font-semibold text-[#FAF6F1] shadow-sm transition-colors hover:bg-[#245740] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:px-6"
                     >
                         Reservar mi cupo
                         <span className="ml-1.5 hidden rounded bg-white/20 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide sm:inline">
@@ -221,24 +250,22 @@ export function CourseStickyCta() {
                 </div>
             </div>
 
-            {/* Franja de ancho completo: urgencia real (fecha de inicio) + por qué
-                apretar el botón no da miedo. Va acá porque es la única línea con
-                lugar suficiente en un celular de 375px. */}
-            <div className="border-t border-border/60 bg-muted/40">
-                <p className="mx-auto flex max-w-3xl items-center justify-center gap-1.5 px-4 py-1.5 text-center text-[10.5px] leading-tight text-muted-foreground sm:text-[11.5px]">
+            {/* Franja de ancho completo compacta */}
+            <div className="border-t border-[#DDD3C4]/70 dark:border-filete bg-[#FAF6F1]/90 dark:bg-arena/90">
+                <p className="mx-auto flex max-w-3xl items-center justify-center gap-1.5 px-3 py-1 text-center text-[10.5px] leading-tight text-[#7E6D5C] dark:text-piedra sm:text-[11.5px]">
                     {notaUrgencia ? (
                         <>
-                            <CalendarClock className="h-3.5 w-3.5 flex-shrink-0 text-green-700" aria-hidden="true" />
-                            <span>
-                                <strong className="font-semibold text-foreground/80">{notaUrgencia}</strong>
+                            <CalendarClock className="h-3.5 w-3.5 flex-shrink-0 text-[#2D6A4F] dark:text-green-700" aria-hidden="true" />
+                            <span className="truncate">
+                                <strong className="font-semibold text-earth-900">{notaUrgencia}</strong>
                                 <span aria-hidden="true"> · </span>
                                 reservar no tiene costo ni te compromete
                             </span>
                         </>
                     ) : (
                         <>
-                            <ShieldCheck className="h-3.5 w-3.5 flex-shrink-0 text-green-700" aria-hidden="true" />
-                            <span>Reservar no tiene costo y no te compromete. Elegís cómo pagar después.</span>
+                            <ShieldCheck className="h-3.5 w-3.5 flex-shrink-0 text-[#2D6A4F] dark:text-green-700" aria-hidden="true" />
+                            <span className="truncate">Reservar no tiene costo. Elegís cómo pagar después.</span>
                         </>
                     )}
                 </p>

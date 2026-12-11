@@ -140,7 +140,7 @@ export function PriceDisplay({
                     ? 'bg-amber-50/80 dark:bg-amber-950/20 border-amber-100/50 dark:border-amber-900/10 text-amber-700 dark:text-amber-300 text-[10px]'
                     : variant === 'modal'
                         ? 'bg-slate-50 dark:bg-slate-900/50 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 text-xs'
-                        : 'bg-gradient-to-r from-emerald-50 to-green-50 dark:from-green-950/20 dark:to-emerald-950/20 border-emerald-100 dark:border-emerald-900/30 text-emerald-800 dark:text-emerald-300 text-xs shadow-sm'
+                        : 'bg-[#EBF2EC] dark:bg-salvia border-[#2D6A4F]/20 dark:border-green-800/30 text-[#2D6A4F] dark:text-green-300 text-xs'
                     }`}>
 
                     {variant === 'modal' ? (
@@ -172,15 +172,15 @@ export function PriceDisplay({
 function getStyles(variant: PriceDisplayProps['variant']) {
     const baseStyles = {
         container: 'flex flex-col',
-        badge: 'bg-gradient-to-r from-green-600 to-green-700 text-white text-xs font-medium px-2 py-0.5 rounded-full w-fit mb-2',
+        badge: 'bg-[#2D6A4F] text-[#FAF6F1] text-xs font-medium px-2.5 py-0.5 rounded-full w-fit mb-2 border-transparent',
         priceContainer: 'flex flex-col',
-        originalPrice: 'text-gray-400 line-through text-sm',
-        mainPrice: 'font-heading font-bold text-green-700',
+        originalPrice: 'text-[#7E6D5C] dark:text-piedra line-through text-sm tabular-nums',
+        mainPrice: 'font-heading font-bold text-[#2D6A4F] dark:text-green-700 tabular-nums',
         cuotasContainer: 'flex flex-col items-center',
         cuotasLabel: 'text-sm font-medium text-gray-600',
         totalLabel: 'text-xs text-gray-400',
-        savings: 'text-xs text-green-600 font-medium mt-1',
-        cuposMessage: 'text-xs text-amber-600 font-medium mt-2',
+        savings: 'text-xs text-[#2D6A4F] dark:text-green-700 font-semibold mt-1 tabular-nums',
+        cuposMessage: 'text-xs text-[#C75B39] dark:text-terracota font-medium mt-2',
         courseTotal: 'hidden',
     };
 
@@ -189,12 +189,13 @@ function getStyles(variant: PriceDisplayProps['variant']) {
             return {
                 ...baseStyles,
                 container: 'flex flex-col items-center text-center',
-                mainPrice: 'font-heading font-bold text-3xl text-green-700',
-                cuotasContainer: 'flex flex-col items-center gap-0.5 bg-gradient-to-r from-green-50 to-green-100 dark:from-green-950/20 dark:to-green-900/20 border border-green-200 dark:border-green-800/30 text-green-800 dark:text-green-300 px-5 py-2.5 rounded-2xl',
+                badge: 'bg-[#C75B39] hover:bg-[#C75B39] text-[#FAF6F1] dark:bg-[#d96b47] text-xs font-semibold px-2.5 py-0.5 rounded-full w-fit mb-2 border-transparent',
+                mainPrice: 'font-heading font-bold text-3xl text-[#2D6A4F] dark:text-green-700 tabular-nums',
+                cuotasContainer: 'flex flex-col items-center gap-0.5 bg-[#EBF2EC] dark:bg-salvia border border-[#2D6A4F]/20 dark:border-green-800/30 text-[#2D6A4F] dark:text-green-300 px-5 py-2.5 rounded-2xl',
                 cuotasLabel: 'text-xs font-medium uppercase tracking-wide opacity-80',
                 totalLabel: 'text-xs font-medium opacity-90',
-                courseTotal: 'mt-2.5 text-sm font-medium text-foreground/80 tabular-nums',
-                cuposMessage: 'text-sm text-amber-600 dark:text-amber-400 font-medium mt-3 bg-amber-50 dark:bg-amber-950/20 px-3 py-1.5 rounded-lg',
+                courseTotal: 'mt-2 text-sm font-medium text-foreground/80 tabular-nums',
+                cuposMessage: 'text-sm text-[#C75B39] dark:text-terracota font-medium mt-2.5 bg-[#F2EAE0] dark:bg-arena border border-[#DDD3C4] dark:border-filete px-3 py-1.5 rounded-lg',
             };
 
         case 'card':
@@ -271,7 +272,7 @@ export function DiscountBadge({
     const texto = etiqueta || `${porcentaje}% OFF`;
 
     return (
-        <Badge className={`bg-gradient-to-r from-green-600 to-green-700 text-white hover:from-green-700 hover:to-green-800 ${className}`}>
+        <Badge className={`bg-[#2D6A4F] text-[#FAF6F1] hover:bg-[#245740] border-transparent ${className}`}>
             {texto}
         </Badge>
     );
