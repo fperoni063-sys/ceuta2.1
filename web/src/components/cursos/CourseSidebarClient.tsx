@@ -66,7 +66,7 @@ export function CourseSidebarClient() {
     // arriba y deja su parte de abajo permanentemente fuera de vista. Con el tope,
     // si no entra, la tarjeta scrollea por dentro y al CTA siempre se llega.
     return (
-        <div className="bg-background rounded-2xl shadow-lg border border-[#DDD3C4] dark:border-white/10 p-5 xl:p-6 sticky top-20 lg:max-h-[calc(100vh_-_6rem)] lg:overflow-y-auto">
+        <div className="bg-background rounded-2xl shadow-lg border border-[#DDD3C4] dark:border-white/10 p-5 xl:p-6 sticky top-24 lg:max-h-[calc(100vh_-_7rem)] lg:overflow-y-auto">
             {/* Selector de Modalidad (solo para híbridos con opción online) */}
             {esHibridoConOnline && (
                 <div className="mb-4 pb-4 border-b border-[#DDD3C4]/80 dark:border-white/10">

@@ -783,7 +783,7 @@ export default async function CourseDetailPage({ params }: PageProps) {
                 <Container>
                     <div className="grid gap-8 mt-8 lg:grid-cols-3">
                         {/* 1 · La promesa, antes que el precio */}
-                        <div className="lg:col-span-2 lg:col-start-1 lg:row-start-1">
+                        <div className="min-w-0 lg:col-span-2 lg:col-start-1 lg:row-start-1">
                             <CourseIntro
                                 videoUrl={curso.video_url}
                                 hook={curso.transformacion_hook}
@@ -797,12 +797,12 @@ export default async function CourseDetailPage({ params }: PageProps) {
                         </div>
 
                         {/* 2 · Precio + CTA */}
-                        <div className="lg:col-start-3 lg:row-start-1 lg:row-span-2">
+                        <div className="min-w-0 lg:col-start-3 lg:row-start-1 lg:row-span-2">
                             <CourseSidebarClient />
                         </div>
 
                         {/* 3 · El detalle que sostiene el precio */}
-                        <div className="lg:col-span-2 lg:col-start-1 lg:row-start-2">
+                        <div className="min-w-0 lg:col-span-2 lg:col-start-1 lg:row-start-2">
                             <CourseContent curso={curso} programa={programa} />
                         </div>
                     </div>

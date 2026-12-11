@@ -19,7 +19,9 @@ export function ImageCarousel({ images }: ImageCarouselProps) {
     const [lightboxIndex, setLightboxIndex] = useState(0);
     const [mounted, setMounted] = useState(false);
 
+    const thumbsContainerRef = useRef<HTMLDivElement | null>(null);
     const thumbRefs = useRef<(HTMLButtonElement | null)[]>([]);
+    const hasHydratedIndexRef = useRef(false);
     const pointerStartRef = useRef<{ x: number; y: number } | null>(null);
     const touchStartRef = useRef<{ x: number; y: number } | null>(null);
 
@@ -50,9 +52,19 @@ export function ImageCarousel({ images }: ImageCarouselProps) {
     }, [emblaApi, onSelect]);
 
     useEffect(() => {
+        if (!hasHydratedIndexRef.current) {
+            hasHydratedIndexRef.current = true;
+            return;
+        }
+        const container = thumbsContainerRef.current;
         const activeThumb = thumbRefs.current[selectedIndex];
-        if (activeThumb && typeof activeThumb.scrollIntoView === 'function') {
-            activeThumb.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+        if (!container || !activeThumb) return;
+        const targetLeft =
+            activeThumb.offsetLeft - container.clientWidth / 2 + activeThumb.clientWidth / 2;
+        if (typeof container.scrollTo === 'function') {
+            container.scrollTo({ left: Math.max(0, targetLeft), behavior: 'smooth' });
+        } else {
+            container.scrollLeft = Math.max(0, targetLeft);
         }
     }, [selectedIndex]);
 
@@ -250,7 +262,7 @@ export function ImageCarousel({ images }: ImageCarouselProps) {
 
     return (
         <>
-            <div className="w-full">
+            <div className="w-full min-w-0 max-w-full">
                 <div className="relative group">
                     <div
                         className="overflow-hidden rounded-2xl bg-[#F2EAE0] dark:bg-[#1c1814] border border-[#DDD3C4]/80 dark:border-white/10 shadow-sm"
@@ -318,7 +330,8 @@ export function ImageCarousel({ images }: ImageCarouselProps) {
 
                 {/* Horizontal scrollable thumbnails strip */}
                 <div
-                    className="mt-3 flex gap-2 overflow-x-auto pb-1"
+                    ref={thumbsContainerRef}
+                    className="mt-3 flex max-w-full gap-2 overflow-x-auto pb-1"
                     role="tablist"
                     aria-label="Miniaturas de la galería"
                 >
