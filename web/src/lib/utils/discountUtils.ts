@@ -32,6 +32,83 @@ export interface DiscountResult {
 // Umbral para mostrar "Últimos X cupos"
 const UMBRAL_MOSTRAR_CUPOS = 6;
 
+const URUGUAY_TZ = 'America/Montevideo';
+
+/**
+ * Resuelve el instante exacto de vencimiento de una oferta en hora de Uruguay (UTC-3).
+ * - Si viene solo fecha ("2026-12-31"), vence a las 23:59:59.999 hora Uruguay de ese día.
+ * - Si viene timestamp a medianoche UTC ("2026-12-31T00:00:00+00:00") o a las 23:59:59 UTC
+ *   ("2026-12-31T23:59:59+00:00"), lo interpreta como final del día calendario en Uruguay
+ *   para no cortar la oferta 3 horas antes (a las 20:59 UY) en servidores Vercel UTC.
+ * - Si viene con hora explícita en UTC-3 (ej. "2026-12-31T23:59:59-03:00" o su equivalente
+ *   almacenado por Postgres "2027-01-01 02:59:59+00"), respeta ese instante exacto.
+ */
+function normalizarIsoPostgres(input: string): string {
+    let s = input.trim();
+    if (s.includes(' ') && !s.includes('T')) {
+        s = s.replace(' ', 'T');
+    }
+    // Postgres suele devolver offsets cortos "+00" o "-03" que new Date() en V8 rechaza sin ":00"
+    if (/[+-]\d{2}$/.test(s)) {
+        s = `${s}:00`;
+    }
+    return s;
+}
+
+export function resolverFechaFinUY(fechaFin: string): Date {
+    const trimmed = fechaFin.trim();
+    const soloFecha = /^(\d{4}-\d{2}-\d{2})$/.exec(trimmed);
+    if (soloFecha) {
+        return new Date(`${soloFecha[1]}T23:59:59.999-03:00`);
+    }
+
+    const finDiaUtc = /^(\d{4}-\d{2}-\d{2})[T ](?:00:00:00|23:59:59)(?:\.\d+)?(?:Z|\+00(?::?00)?)$/.exec(trimmed);
+    if (finDiaUtc) {
+        return new Date(`${finDiaUtc[1]}T23:59:59.999-03:00`);
+    }
+
+    const parsed = new Date(normalizarIsoPostgres(trimmed));
+    if (!isNaN(parsed.getTime())) {
+        return parsed;
+    }
+
+    return new Date(NaN);
+}
+
+/** Extrae año, mes (1-12), día y día de semana (0-6) sin corrimiento de huso horario. */
+function partesDeFechaUruguay(dateStr: string): { year: number; month: number; day: number; weekday: number } | null {
+    const trimmed = dateStr.trim();
+    const soloFecha = /^(\d{4})-(\d{2})-(\d{2})$/.exec(trimmed);
+    if (soloFecha) {
+        const year = Number(soloFecha[1]);
+        const month = Number(soloFecha[2]);
+        const day = Number(soloFecha[3]);
+        const utcDate = new Date(Date.UTC(year, month - 1, day, 12, 0, 0));
+        return { year, month, day, weekday: utcDate.getUTCDay() };
+    }
+
+    // Si es un timestamp con hora y zona (ej. Postgres "2027-01-01 02:59:59+00"),
+    // primero lo normalizamos en hora Uruguay para mostrar siempre "31 de diciembre de 2026".
+    const parsed = new Date(normalizarIsoPostgres(trimmed));
+    if (isNaN(parsed.getTime())) return null;
+
+    const fmt = new Intl.DateTimeFormat('en-US', {
+        timeZone: URUGUAY_TZ,
+        year: 'numeric',
+        month: 'numeric',
+        day: 'numeric',
+        weekday: 'short',
+    });
+    const parts = fmt.formatToParts(parsed);
+    const get = (type: string) => parts.find((p) => p.type === type)?.value;
+    const year = Number(get('year'));
+    const month = Number(get('month'));
+    const day = Number(get('day'));
+    const wkMap: Record<string, number> = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+    const weekday = wkMap[get('weekday') || 'Sun'] ?? 0;
+    return { year, month, day, weekday };
+}
+
 // =====================================================
 // Main Functions
 // =====================================================
@@ -43,13 +120,13 @@ const UMBRAL_MOSTRAR_CUPOS = 6;
 export function calcularDescuento(config: DiscountConfig): DiscountResult {
     const { precioOriginal, descuentoPorcentaje, cuposTotales, cuposUsados, etiqueta, fechaFin } = config;
 
-    // Verificar expiración (End of Day para que el descuento sea válido todo el día de vencimiento)
+    // Verificar expiración en hora de Uruguay (UTC-3) para consistencia cliente/servidor
     let estaExpirado = false;
     if (fechaFin) {
-        const endDate = new Date(fechaFin);
-        // Ajustar al final del día para que expire a las 23:59:59
-        endDate.setHours(23, 59, 59, 999);
-        estaExpirado = new Date() > endDate;
+        const endDate = resolverFechaFinUY(fechaFin);
+        if (!isNaN(endDate.getTime())) {
+            estaExpirado = Date.now() > endDate.getTime();
+        }
     }
 
     // Validar que hay un descuento válido configurado
@@ -155,30 +232,24 @@ const DIAS = [
 export function formatearFechaLarga(dateStr: string | null): string {
     if (!dateStr) return '';
 
-    // Extraemos YYYY, MM, DD para instanciar la fecha local y evitar 
-    // desplazamientos de zona horaria (ej: 00:00 UTC -> 21:00 UTC-3 del día previo)
-    const [year, month, day] = dateStr.split('T')[0].split('-').map(Number);
-    const date = new Date(year, month - 1, day);
+    const partes = partesDeFechaUruguay(dateStr);
+    if (!partes) return '';
 
-    const diaSemana = DIAS[date.getDay()];
-    const dia = date.getDate();
-    const mes = MESES[date.getMonth()];
-    const anio = date.getFullYear();
+    const diaSemana = DIAS[partes.weekday];
+    const mes = MESES[partes.month - 1];
 
-    return `${diaSemana}, ${dia} de ${mes} de ${anio}`;
+    return `${diaSemana}, ${partes.day} de ${mes} de ${partes.year}`;
 }
 
 export function formatearFechaMedia(dateStr: string | null): string {
     if (!dateStr) return '';
 
-    const [year, month, day] = dateStr.split('T')[0].split('-').map(Number);
-    const date = new Date(year, month - 1, day);
+    const partes = partesDeFechaUruguay(dateStr);
+    if (!partes) return '';
 
-    const dia = date.getDate();
-    const mes = MESES[date.getMonth()];
-    const anio = date.getFullYear();
+    const mes = MESES[partes.month - 1];
 
-    return `${dia} de ${mes} de ${anio}`;
+    return `${partes.day} de ${mes} de ${partes.year}`;
 }
 
 /**

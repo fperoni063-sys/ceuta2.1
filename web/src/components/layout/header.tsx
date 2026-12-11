@@ -16,7 +16,7 @@ import {
 
 const NAV_LINKS = [
     { href: "/cursos", label: "Cursos" },
-    { href: "https://www.ceuta.org.uy/que-es-ceuta", label: "Qué es Ceuta?" },
+    { href: "/nosotros", label: "Qué es CEUTA" },
     { href: "/calendario", label: "Calendario" },
     { href: "/contacto", label: "Contacto" },
 ]

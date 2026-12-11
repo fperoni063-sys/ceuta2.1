@@ -13,10 +13,11 @@ function tipoDeDispositivo(userAgent: string): 'celular' | 'tablet' | 'compu' {
     return 'compu';
 }
 
-// Navegador interno de una app, cuando se abre un enlace desde Instagram o Facebook.
-function appDelNavegador(userAgent: string): 'instagram' | 'facebook' | undefined {
+// Navegador interno de una app, cuando se abre un enlace desde Instagram, Facebook o WhatsApp.
+function appDelNavegador(userAgent: string): 'instagram' | 'facebook' | 'whatsapp' | undefined {
     if (/Instagram/i.test(userAgent)) return 'instagram';
     if (/FBAN|FBAV|FB_IAB|FBIOS/i.test(userAgent)) return 'facebook';
+    if (/WhatsApp/i.test(userAgent)) return 'whatsapp';
     return undefined;
 }
 
@@ -59,8 +60,14 @@ export async function trackEvent(
         const reqHeaders = await headers();
         const userAgent = reqHeaders.get('user-agent') || '';
 
-        // Comprehensive bot/crawler exclusion list
-        if (/bot|crawler|spider|crawling|headless|lighthouse|vercel|googlebot|bingbot|yandex|slurp|duckduckbot|baiduspider|twitterbot|facebookexternalhit|linkedinbot|embedly|slackbot|whatsapp/i.test(userAgent)) {
+        // Comprehensive bot/crawler exclusion list.
+        // No filtramos 'whatsapp' de forma genérica porque el navegador interno de WhatsApp
+        // manda "WhatsApp" en el User-Agent de usuarios reales; solo excluimos el bot de
+        // vista previa sin Mozilla (ej. "WhatsApp/2.23...").
+        if (
+            /bot|crawler|spider|crawling|headless|lighthouse|vercel|googlebot|bingbot|yandex|slurp|duckduckbot|baiduspider|twitterbot|facebookexternalhit|linkedinbot|embedly|slackbot/i.test(userAgent) ||
+            (/^WhatsApp\//i.test(userAgent) && !/Mozilla/i.test(userAgent))
+        ) {
             return;
         }
 

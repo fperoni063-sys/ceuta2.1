@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { Clock } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
+import { resolverFechaFinUY } from '@/lib/utils/discountUtils';
 
 interface CountdownTimerProps {
     targetDate: string | null | undefined; // Robust typing
@@ -37,20 +38,13 @@ export function CountdownTimer({
         }
 
         const calculateTimeLeft = () => {
-            const endDate = new Date(targetDate);
+            const endDate = resolverFechaFinUY(targetDate);
             // Validar fecha
             if (isNaN(endDate.getTime())) {
                 return { days: 0, hours: 0, minutes: 0, seconds: 0, isExpired: false, isValid: false };
             }
 
-            // Ajustar al final del día (23:59:59) si la fecha viene sin hora (estándar en este proyecto)
-            // Si la fecha ya tiene hora específica, esto podría sobrescribirla, pero asumimos fechas de "día de vencimiento"
-            // Verificamos si es medianoche exacta (local) lo cual suele indicar "solo fecha"
-            if (endDate.getHours() === 0 && endDate.getMinutes() === 0 && endDate.getSeconds() === 0) {
-                endDate.setHours(23, 59, 59, 999);
-            }
-
-            const difference = endDate.getTime() - new Date().getTime();
+            const difference = endDate.getTime() - Date.now();
 
             if (difference > 0) {
                 return {

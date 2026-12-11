@@ -372,6 +372,19 @@ function Step3PaymentMethod({
     // Curso que se vende con código y no con descuento a la vista: la caja arranca abierta.
     const ventaConCodigo = !descuento_porcentaje && !!descuento_fecha_fin && new Date(descuento_fecha_fin) > new Date();
 
+    // Descuento automático real (respeta fecha de vencimiento en hora Uruguay y cupos disponibles)
+    const descuentoAuto = coursePrice
+        ? calcularDescuento({
+            precioOriginal: coursePrice,
+            descuentoPorcentaje: descuento_porcentaje ?? null,
+            cuposTotales: descuento_cupos_totales ?? null,
+            cuposUsados: descuento_cupos_usados ?? 0,
+            etiqueta: descuento_etiqueta ?? null,
+            fechaFin: descuento_fecha_fin ?? null,
+        })
+        : null;
+    const tieneDescuentoAuto = !discountApplied && !!descuentoAuto?.tieneDescuento;
+
     const handleMethodSelect = (method: 'transferencia' | 'mercadopago' | 'efectivo' | 'dlocal') => {
         setFormData(prev => ({ ...prev, metodoPago: method }));
         track('enrollment_payment_method_click', { metadata: { method } });
@@ -567,26 +580,26 @@ function Step3PaymentMethod({
                     /* Caso: Total/Cuota */
                     <div>
                         {/* Badge de descuento */}
-                        {!discountApplied && descuento_etiqueta && (
+                        {tieneDescuentoAuto && descuentoAuto?.etiqueta && (
                             <span className="inline-block bg-gradient-to-r from-green-600 to-emerald-600 text-white text-xs font-medium px-3 py-1 rounded-full mb-3">
-                                🔥 {descuento_etiqueta}
+                                🔥 {descuentoAuto.etiqueta}
                             </span>
                         )}
 
                         {/* Countdown Timer */}
-                        {!discountApplied && descuento_fecha_fin && (
+                        {!discountApplied && descuento_fecha_fin && (tieneDescuentoAuto || ventaConCodigo) && (
                             <div className="mb-3">
                                 <CountdownTimer
                                     targetDate={descuento_fecha_fin}
                                     variant="subtle"
-                                    label={descuento_porcentaje ? 'Oferta válida por:' : 'Tu código vale por:'}
+                                    label={tieneDescuentoAuto ? 'Oferta válida por:' : 'Tu código vale por:'}
                                     className="border-green-100 dark:border-green-900/30 bg-green-50/50"
                                 />
                             </div>
                         )}
 
                         {/* Precio original tachado si hay descuento */}
-                        {!discountApplied && descuento_porcentaje && descuento_porcentaje > 0 && (
+                        {tieneDescuentoAuto && (
                             <p className="text-gray-400 line-through text-sm mb-1">
                                 {formatearPrecio(cantidadCuotas > 1
                                     ? Math.round((coursePrice || 0) / cantidadCuotas)
@@ -623,16 +636,16 @@ function Step3PaymentMethod({
                         )}
 
                         {/* Ahorro */}
-                        {!discountApplied && descuento_porcentaje && descuento_porcentaje > 0 && (
+                        {tieneDescuentoAuto && descuentoAuto && descuentoAuto.ahorro > 0 && (
                             <p className="text-sm text-green-600 font-medium mt-1">
-                                Ahorrás {formatearPrecio(Math.round((coursePrice || 0) * descuento_porcentaje / 100))}
+                                Ahorrás {formatearPrecio(descuentoAuto.ahorro)}
                             </p>
                         )}
 
                         {/* Cupos disponibles */}
-                        {!discountApplied && descuento_cupos_totales && (descuento_cupos_totales - (descuento_cupos_usados || 0)) > 0 && (descuento_cupos_totales - (descuento_cupos_usados || 0)) < 6 && (
+                        {tieneDescuentoAuto && descuentoAuto?.mostrarCupos && descuentoAuto.cuposDisponibles !== null && (
                             <p className="text-sm text-amber-600 font-medium mt-2">
-                                {descuento_cupos_totales - (descuento_cupos_usados || 0)} cupos disponibles
+                                {descuentoAuto.cuposDisponibles} cupos disponibles
                             </p>
                         )}
                     </div>
@@ -1373,9 +1386,18 @@ export function EnrollmentModal({
     descuento_etiqueta,
     descuento_fecha_fin,
 }: EnrollmentModalProps) {
-    // De dónde viene (?origen=charla, whatsapp...): se guarda con la inscripción.
-    const origenDelEnlace = () =>
-        typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('origen');
+    // De dónde viene (?origen=, ?utm_source=, ?ref= o persistido en sesión): se guarda con la inscripción.
+    const origenDelEnlace = () => {
+        if (typeof window === 'undefined') return null;
+        const params = new URLSearchParams(window.location.search);
+        const directo = params.get('origen') || params.get('utm_source') || params.get('ref');
+        if (directo) return directo;
+        try {
+            return window.sessionStorage.getItem('ceuta_origen');
+        } catch {
+            return null;
+        }
+    };
     const { track } = useAnalytics();
     const [step, setStep] = useState<Step>(1);
     const [formData, setFormData] = useState<FormData>(INITIAL_FORM_DATA);

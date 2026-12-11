@@ -6,14 +6,35 @@ import { sendPaymentProofReceivedEmail, cancelScheduledEmails } from '@/lib/serv
 // Max file size: 10MB
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
 
-// Allowed file types
+// Allowed file types (incluye variantes móviles)
 const ALLOWED_TYPES = [
     'image/jpeg',
+    'image/jpg',
     'image/png',
     'image/webp',
     'image/gif',
     'application/pdf',
 ];
+
+const EXTENSION_TO_MIME: Record<string, string> = {
+    '.jpg': 'image/jpeg',
+    '.jpeg': 'image/jpeg',
+    '.png': 'image/png',
+    '.webp': 'image/webp',
+    '.gif': 'image/gif',
+    '.pdf': 'application/pdf',
+};
+
+function resolveMimeType(file: File): string {
+    if (file.type && ALLOWED_TYPES.includes(file.type.toLowerCase())) {
+        return file.type.toLowerCase();
+    }
+    const lowerName = (file.name || '').toLowerCase();
+    for (const [ext, mime] of Object.entries(EXTENSION_TO_MIME)) {
+        if (lowerName.endsWith(ext)) return mime;
+    }
+    return file.type || '';
+}
 
 function generateFilename(): string {
     const timestamp = Date.now();
@@ -51,8 +72,9 @@ export async function POST(request: NextRequest) {
             );
         }
 
-        // Validation: File type
-        if (!ALLOWED_TYPES.includes(file.type)) {
+        // Validation: File type (con fallback por extensión para Android WebView)
+        const mimeType = resolveMimeType(file);
+        if (!ALLOWED_TYPES.includes(mimeType)) {
             return NextResponse.json(
                 { error: 'Tipo de archivo no permitido. Solo JPG, PNG, WEBP, GIF o PDF.' },
                 { status: 400 }
@@ -90,7 +112,7 @@ export async function POST(request: NextRequest) {
         const filename = generateFilename();
 
         // Determine resource type based on file
-        const resourceType = file.type === 'application/pdf' ? 'raw' : 'image';
+        const resourceType = mimeType === 'application/pdf' ? 'raw' : 'image';
 
         // Upload to Cloudinary
         const result = await uploadFile(

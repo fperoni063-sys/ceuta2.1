@@ -18,7 +18,7 @@ export function Footer() {
                             <li><a href="/cursos" className="hover:text-white transition-colors">Cursos</a></li>
                             <li><a href="/politica-privacidad" className="hover:text-white transition-colors">Política de Privacidad</a></li>
                             <li><a href="/terminos" className="hover:text-white transition-colors">Términos y Condiciones</a></li>
-                            <li><a href="/politica-entrega" className="hover:text-white transition-colors">Política de Entrega</a></li>
+                            <li><a href="/politica-envios" className="hover:text-white transition-colors">Política de Entrega</a></li>
                         </ul>
                     </div>
 

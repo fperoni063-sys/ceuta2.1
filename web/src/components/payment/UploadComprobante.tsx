@@ -20,17 +20,82 @@ export function UploadComprobante({ token, onSuccess, onError }: UploadComproban
     const [progress, setProgress] = useState(0);
     const fileInputRef = useRef<HTMLInputElement>(null);
 
-    const MAX_SIZE = 10 * 1024 * 1024; // 10MB
-    const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'application/pdf'];
+    const MAX_SIZE = 10 * 1024 * 1024; // 10MB antes de comprimir en navegador
+    const MAX_PDF_SIZE = 4 * 1024 * 1024; // 4MB límite seguro de serverless Vercel para PDF
+    const ALLOWED_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/gif', 'application/pdf'];
+    const ALLOWED_EXTENSIONS = ['.jpg', '.jpeg', '.png', '.webp', '.gif', '.pdf'];
+
+    const esPdf = (f: File) =>
+        f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf');
+
+    const esImagenValida = (f: File) => {
+        const lower = f.name.toLowerCase();
+        if (f.type && f.type.startsWith('image/')) {
+            return ALLOWED_TYPES.includes(f.type.toLowerCase()) || lower.endsWith('.jpg') || lower.endsWith('.jpeg') || lower.endsWith('.png') || lower.endsWith('.webp');
+        }
+        return ALLOWED_EXTENSIONS.some((ext) => ext !== '.pdf' && lower.endsWith(ext));
+    };
 
     const validateFile = (file: File): string | null => {
-        if (!ALLOWED_TYPES.includes(file.type)) {
-            return 'Tipo de archivo no permitido. Solo JPG, PNG, WEBP, GIF o PDF.';
+        if (!esPdf(file) && !esImagenValida(file)) {
+            return 'Tipo de archivo no permitido. Sacá una captura de pantalla (JPG/PNG) o subí el PDF.';
+        }
+        if (esPdf(file) && file.size > MAX_PDF_SIZE) {
+            return 'El PDF es muy pesado (máx. 4MB). Podés subir una captura de pantalla en su lugar.';
         }
         if (file.size > MAX_SIZE) {
             return 'Archivo muy grande. Máximo 10MB.';
         }
         return null;
+    };
+
+    // Comprimir imágenes pesadas de celular (5-12MB) en el navegador para no chocar con el límite 4.5MB de Vercel
+    const compressImageIfNeeded = async (inputFile: File): Promise<File> => {
+        if (esPdf(inputFile) || inputFile.type === 'image/gif') return inputFile;
+        if (inputFile.size <= 1.5 * 1024 * 1024 && inputFile.type === 'image/jpeg') return inputFile;
+
+        return new Promise((resolve) => {
+            const img = new Image();
+            const objectUrl = URL.createObjectURL(inputFile);
+            img.onload = () => {
+                URL.revokeObjectURL(objectUrl);
+                const MAX_DIM = 1600;
+                let { width, height } = img;
+                if (width > MAX_DIM || height > MAX_DIM) {
+                    const ratio = Math.min(MAX_DIM / width, MAX_DIM / height);
+                    width = Math.round(width * ratio);
+                    height = Math.round(height * ratio);
+                }
+                const canvas = document.createElement('canvas');
+                canvas.width = width;
+                canvas.height = height;
+                const ctx = canvas.getContext('2d');
+                if (!ctx) {
+                    resolve(inputFile);
+                    return;
+                }
+                ctx.fillStyle = '#FFFFFF';
+                ctx.fillRect(0, 0, width, height);
+                ctx.drawImage(img, 0, 0, width, height);
+                canvas.toBlob(
+                    (blob) => {
+                        if (!blob) {
+                            resolve(inputFile);
+                            return;
+                        }
+                        const baseName = inputFile.name.replace(/\.[^.]+$/, '') || 'comprobante';
+                        resolve(new File([blob], `${baseName}.jpg`, { type: 'image/jpeg' }));
+                    },
+                    'image/jpeg',
+                    0.82
+                );
+            };
+            img.onerror = () => {
+                URL.revokeObjectURL(objectUrl);
+                resolve(inputFile);
+            };
+            img.src = objectUrl;
+        });
     };
 
     const handleFile = useCallback((selectedFile: File) => {
@@ -47,7 +112,7 @@ export function UploadComprobante({ token, onSuccess, onError }: UploadComproban
         setState('idle');
 
         // Create preview for images
-        if (selectedFile.type.startsWith('image/')) {
+        if (!esPdf(selectedFile)) {
             const reader = new FileReader();
             reader.onload = (e) => {
                 setPreview(e.target?.result as string);
@@ -97,8 +162,9 @@ export function UploadComprobante({ token, onSuccess, onError }: UploadComproban
         setError(null);
 
         try {
+            const fileToUpload = await compressImageIfNeeded(file);
             const formData = new FormData();
-            formData.append('file', file);
+            formData.append('file', fileToUpload);
             formData.append('token', token);
 
             // Simulate progress (actual progress would need XHR)
@@ -113,7 +179,16 @@ export function UploadComprobante({ token, onSuccess, onError }: UploadComproban
 
             clearInterval(progressInterval);
 
-            const result = await response.json();
+            const rawText = await response.text();
+            let result: { error?: string; url?: string } = {};
+            try {
+                result = rawText ? JSON.parse(rawText) : {};
+            } catch {
+                if (response.status === 413) {
+                    throw new Error('La imagen es demasiado pesada. Probá sacando una captura de pantalla más liviana o enviala por WhatsApp al 098 910 715.');
+                }
+                throw new Error('No pudimos procesar el comprobante en este momento. Probá de nuevo o envialo por WhatsApp al 098 910 715.');
+            }
 
             if (!response.ok) {
                 throw new Error(result.error || 'Error al subir comprobante');
@@ -121,7 +196,7 @@ export function UploadComprobante({ token, onSuccess, onError }: UploadComproban
 
             setProgress(100);
             setState('success');
-            onSuccess(result.url);
+            onSuccess(result.url || '');
 
         } catch (err) {
             const errorMessage = err instanceof Error ? err.message : 'Error al subir comprobante';
@@ -175,7 +250,7 @@ export function UploadComprobante({ token, onSuccess, onError }: UploadComproban
                 <input
                     ref={fileInputRef}
                     type="file"
-                    accept=".jpg,.jpeg,.png,.webp,.gif,.pdf"
+                    accept="image/*,application/pdf,.jpg,.jpeg,.png,.webp,.gif,.pdf"
                     onChange={handleInputChange}
                     className="hidden"
                 />
@@ -250,7 +325,17 @@ export function UploadComprobante({ token, onSuccess, onError }: UploadComproban
             {error && (
                 <div className="flex items-start gap-2 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700">
                     <AlertCircle className="w-5 h-5 flex-shrink-0 mt-0.5" />
-                    <p className="text-sm">{error}</p>
+                    <div className="text-sm space-y-1">
+                        <p>{error}</p>
+                        <a
+                            href="https://wa.me/59898910715"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-block font-medium underline text-green-700 hover:text-green-800"
+                        >
+                            También podés enviarlo por WhatsApp al 098 910 715
+                        </a>
+                    </div>
                 </div>
             )}
 

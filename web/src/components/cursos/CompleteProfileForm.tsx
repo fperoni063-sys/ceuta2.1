@@ -16,13 +16,15 @@ const DEPARTAMENTOS = [
 ];
 
 const COMO_SE_ENTERO_OPTIONS = [
-    '¿Cómo te enteraste del curso?',
-    'Redes sociales',
+    'Instagram',
+    'Facebook',
+    'WhatsApp',
+    'Correo de CEUTA',
     'Búsqueda en Google',
-    'Recomendación de un amigo',
-    'Email / Newsletter',
-    'Publicidad',
-    'Otro'
+    'Recomendación / boca a boca',
+    'Ya hice un curso en CEUTA',
+    'Charla gratuita',
+    'Otro',
 ];
 
 interface Props {
@@ -38,9 +40,18 @@ export function CompleteProfileForm({ token, onSuccess }: Props) {
         edad: '',
         departamento: '',
         direccion: '',
-        comoSeEntero: '',
+        comoSeEntero: [] as string[],
     });
     const [error, setError] = useState('');
+
+    const toggleCanal = (opcion: string) => {
+        setFormData((prev) => ({
+            ...prev,
+            comoSeEntero: prev.comoSeEntero.includes(opcion)
+                ? prev.comoSeEntero.filter((item) => item !== opcion)
+                : [...prev.comoSeEntero, opcion],
+        }));
+    };
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -64,7 +75,7 @@ export function CompleteProfileForm({ token, onSuccess }: Props) {
                     edad: parseInt(formData.edad),
                     departamento: formData.departamento,
                     direccion: formData.direccion,
-                    como_se_entero: formData.comoSeEntero,
+                    como_se_entero: formData.comoSeEntero.join(', '),
                 }),
             });
 
@@ -162,21 +173,32 @@ export function CompleteProfileForm({ token, onSuccess }: Props) {
             </div>
 
             <div>
-                <label htmlFor="comoSeEntero" className="block text-sm font-medium text-earth-900 dark:text-gray-200 mb-1">
-                    ¿Cómo te enteraste del curso? <span className="text-xs text-muted-foreground font-normal">(Opcional)</span>
-                </label>
-                <select
-                    id="comoSeEntero"
-                    value={formData.comoSeEntero}
-                    onChange={(e) => setFormData({ ...formData, comoSeEntero: e.target.value })}
-                    className="flex h-10 w-full rounded-md border border-input bg-background dark:bg-card px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-                >
-                    {COMO_SE_ENTERO_OPTIONS.map((opt, i) => (
-                        <option key={opt} value={i === 0 ? '' : opt} disabled={i === 0}>
-                            {opt}
-                        </option>
-                    ))}
-                </select>
+                <span className="block text-sm font-medium text-earth-900 dark:text-gray-200 mb-2">
+                    ¿Cómo te enteraste del curso? <span className="text-xs text-muted-foreground font-normal">(Opcional, podés marcar más de una)</span>
+                </span>
+                <div className="flex flex-wrap gap-2" role="group" aria-label="¿Cómo te enteraste del curso?">
+                    {COMO_SE_ENTERO_OPTIONS.map((opt) => {
+                        const checked = formData.comoSeEntero.includes(opt);
+                        return (
+                            <label
+                                key={opt}
+                                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium cursor-pointer transition-colors select-none ${
+                                    checked
+                                        ? 'border-green-700 bg-green-700/10 text-green-800 dark:text-green-300'
+                                        : 'border-input bg-background hover:border-earth-900/40 text-foreground/80'
+                                }`}
+                            >
+                                <input
+                                    type="checkbox"
+                                    checked={checked}
+                                    onChange={() => toggleCanal(opt)}
+                                    className="h-3.5 w-3.5 accent-green-700"
+                                />
+                                <span>{opt}</span>
+                            </label>
+                        );
+                    })}
+                </div>
             </div>
 
             <Button type="submit" className="w-full mt-6 bg-green-700 hover:bg-green-800" size="lg" disabled={isSubmitting}>

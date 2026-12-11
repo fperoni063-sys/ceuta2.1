@@ -18,9 +18,13 @@ interface InscripcionData {
     estado: 'contacto' | 'pago_pendiente' | 'pago_a_verificar' | 'verificado' | 'rechazado' | 'cancelado' | 'primer_contacto' | 'segundo_contacto';
     motivo_rechazo?: string | null;
     metodo_pago: string;
+    tipo_pago?: string | null;
+    monto_pago?: number | null;
+    comprobante_url?: string | null;
     fecha_inscripcion: string;
     precio_pagado?: number | null;
     descuento_aplicado?: number | null;
+    modalidad_seleccionada?: 'hibrido' | 'online' | null;
     curso: {
         id: number;
         nombre: string;
@@ -93,6 +97,7 @@ export function MiInscripcionClient({ data, token }: Props) {
     const [paymentStep, setPaymentStep] = useState<PaymentStep>('select');
     const [paymentConfig, setPaymentConfig] = useState<PaymentConfig | null>(null);
     const [loadingConfig, setLoadingConfig] = useState(true);
+    const [showExtraUpload, setShowExtraUpload] = useState(false);
 
     // Sincronizar estado de la cookie con el estado real de la inscripción
 
@@ -155,7 +160,8 @@ export function MiInscripcionClient({ data, token }: Props) {
     // Calculate Price using Frozen Logic
     const priceInfo = calculateFrozenPrice(data.curso, {
         fecha_inscripcion: data.fecha_inscripcion,
-        precio_pagado: data.precio_pagado
+        precio_pagado: data.precio_pagado,
+        modalidad_seleccionada: data.modalidad_seleccionada,
     });
 
     const cantidadCuotas = data.curso.cantidad_cuotas || 1;
@@ -321,6 +327,27 @@ export function MiInscripcionClient({ data, token }: Props) {
                         <p className="text-walnut-500 dark:text-gray-400 mb-2">Nos vemos pronto.</p>
                         <p className="text-sm text-walnut-400 dark:text-gray-500">Te enviamos los detalles a tu email.</p>
                     </div>
+                    <div className="pt-2 space-y-4">
+                        <button
+                            type="button"
+                            onClick={() => setShowExtraUpload((prev) => !prev)}
+                            className="inline-flex items-center justify-center rounded-xl border border-earth-900/20 px-4 py-2.5 text-sm font-medium text-earth-900 dark:text-gray-200 hover:bg-muted transition-colors"
+                        >
+                            {showExtraUpload ? 'Ocultar subida de comprobante' : 'Subir comprobante de saldo o cuota'}
+                        </button>
+                        {showExtraUpload && (
+                            <div className="bg-background rounded-2xl shadow-sm border border-earth-900/10 dark:border-white/10 p-5 text-left">
+                                <UploadComprobante
+                                    token={token}
+                                    onSuccess={() => {
+                                        setShowExtraUpload(false);
+                                        handleUploadSuccess();
+                                    }}
+                                    onError={(msg) => console.error(msg)}
+                                />
+                            </div>
+                        )}
+                    </div>
                 </div>
             </main>
         );
@@ -346,6 +373,27 @@ export function MiInscripcionClient({ data, token }: Props) {
                     </div>
                     <div className="bg-amber-50/50 dark:bg-amber-900/10 p-4 rounded-xl text-amber-800 dark:text-amber-200 text-sm border border-amber-100 dark:border-amber-900/30">
                         Te avisaremos en breve cuando tu cupo esté 100% confirmado.
+                    </div>
+                    <div className="space-y-4">
+                        <button
+                            type="button"
+                            onClick={() => setShowExtraUpload((prev) => !prev)}
+                            className="inline-flex items-center justify-center rounded-xl border border-earth-900/20 px-4 py-2.5 text-sm font-medium text-earth-900 dark:text-gray-200 hover:bg-muted transition-colors"
+                        >
+                            {showExtraUpload ? 'Ocultar subida de comprobante' : 'Subir otro comprobante (saldo o cuota)'}
+                        </button>
+                        {showExtraUpload && (
+                            <div className="bg-background rounded-2xl shadow-sm border border-earth-900/10 dark:border-white/10 p-5 text-left">
+                                <UploadComprobante
+                                    token={token}
+                                    onSuccess={() => {
+                                        setShowExtraUpload(false);
+                                        handleUploadSuccess();
+                                    }}
+                                    onError={(msg) => console.error(msg)}
+                                />
+                            </div>
+                        )}
                     </div>
                     <a
                         href={whatsappLink}
@@ -596,11 +644,7 @@ export function MiInscripcionClient({ data, token }: Props) {
                                 {/* Option 2: Mercado Pago */}
                                 <button
                                     onClick={() => handleMethodSelect('mercadopago')}
-                                    disabled={!data.curso.link_mercado_pago}
-                                    className={cn(
-                                        "flex flex-col items-center justify-center p-6 rounded-xl border-2 border-transparent bg-gray-50 dark:bg-muted/30 hover:bg-white dark:hover:bg-muted/50 hover:border-blue-200 dark:hover:border-blue-800 hover:shadow-md transition-all group",
-                                        !data.curso.link_mercado_pago && "opacity-50 cursor-not-allowed"
-                                    )}
+                                    className="flex flex-col items-center justify-center p-6 rounded-xl border-2 border-transparent bg-gray-50 dark:bg-muted/30 hover:bg-white dark:hover:bg-muted/50 hover:border-blue-200 dark:hover:border-blue-800 hover:shadow-md transition-all group"
                                 >
                                     <div className="w-12 h-12 rounded-full bg-cyan-100 dark:bg-cyan-900/30 text-cyan-600 dark:text-cyan-400 flex items-center justify-center text-2xl mb-3 group-hover:scale-110 transition-transform">
                                         💳
@@ -640,6 +684,23 @@ export function MiInscripcionClient({ data, token }: Props) {
                             {dlocalError && (
                                 <p className="text-sm text-red-500 text-center mt-4">{dlocalError}</p>
                             )}
+
+                            {/* Acceso directo siempre visible para subir comprobante sin dar vueltas */}
+                            <div className="pt-4 border-t border-earth-900/10 dark:border-white/10">
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setSelectedMethod('');
+                                        setPaymentStep('upload');
+                                    }}
+                                    className="w-full py-3.5 px-4 rounded-xl bg-green-600 hover:bg-green-700 text-white font-medium transition-colors shadow-sm flex items-center justify-center gap-2"
+                                >
+                                    <span>📎 ¿Ya pagaste? Subir comprobante ahora</span>
+                                </button>
+                                <p className="text-xs text-center text-muted-foreground mt-2">
+                                    Sirve para transferencia, Mercado Pago, efectivo, seña o cuota.
+                                </p>
+                            </div>
                                 </>
                             )}
                         </div>
@@ -655,33 +716,41 @@ export function MiInscripcionClient({ data, token }: Props) {
                                 ← Cambiar método de pago
                             </button>
 
-                            {selectedMethod === 'transferencia' && paymentConfig && (
+                            {selectedMethod === 'transferencia' && (
                                 <div className="space-y-6 animate-in fade-in slide-in-from-right-4">
-                                    <div className="bg-slate-50 dark:bg-card p-6 rounded-xl border border-slate-200 dark:border-white/10">
-                                        <h3 className="font-semibold text-earth-900 dark:text-white mb-4 flex items-center gap-2">
-                                            <span>🏦</span> Datos Bancarios
-                                        </h3>
-                                        <div className="grid gap-3 text-sm text-walnut-700">
-                                            <div className="flex justify-between border-b border-slate-200 dark:border-white/5 pb-2">
-                                                <span>Banco:</span>
-                                                <span className="font-medium">{paymentConfig.banco.nombre}</span>
-                                            </div>
-                                            <div className="flex justify-between border-b border-slate-200 dark:border-white/5 pb-2">
-                                                <span>Titular:</span>
-                                                <span className="font-medium">{paymentConfig.banco.titular}</span>
-                                            </div>
-                                            <div className="flex justify-between border-b border-slate-200 dark:border-white/5 pb-2">
-                                                <span>Tipo:</span>
-                                                <span className="font-medium">{paymentConfig.banco.tipo}</span>
-                                            </div>
-                                            <div className="flex justify-between items-center sm:items-start flex-col sm:flex-row gap-1">
-                                                <span>Cuenta:</span>
-                                                <span className="font-mono bg-white dark:bg-black/20 px-2 py-1 rounded border border-slate-200 dark:border-white/10 select-all">
-                                                    {paymentConfig.banco.cuenta}
-                                                </span>
+                                    {paymentConfig ? (
+                                        <div className="bg-slate-50 dark:bg-card p-6 rounded-xl border border-slate-200 dark:border-white/10">
+                                            <h3 className="font-semibold text-earth-900 dark:text-white mb-4 flex items-center gap-2">
+                                                <span>🏦</span> Datos Bancarios
+                                            </h3>
+                                            <div className="grid gap-3 text-sm text-walnut-700">
+                                                <div className="flex justify-between border-b border-slate-200 dark:border-white/5 pb-2">
+                                                    <span>Banco:</span>
+                                                    <span className="font-medium">{paymentConfig.banco.nombre}</span>
+                                                </div>
+                                                <div className="flex justify-between border-b border-slate-200 dark:border-white/5 pb-2">
+                                                    <span>Titular:</span>
+                                                    <span className="font-medium">{paymentConfig.banco.titular}</span>
+                                                </div>
+                                                <div className="flex justify-between border-b border-slate-200 dark:border-white/5 pb-2">
+                                                    <span>Tipo:</span>
+                                                    <span className="font-medium">{paymentConfig.banco.tipo}</span>
+                                                </div>
+                                                <div className="flex justify-between items-center sm:items-start flex-col sm:flex-row gap-1">
+                                                    <span>Cuenta:</span>
+                                                    <span className="font-mono bg-white dark:bg-black/20 px-2 py-1 rounded border border-slate-200 dark:border-white/10 select-all">
+                                                        {paymentConfig.banco.cuenta}
+                                                    </span>
+                                                </div>
                                             </div>
                                         </div>
-                                    </div>
+                                    ) : (
+                                        <div className="bg-slate-50 dark:bg-card p-5 rounded-xl border border-slate-200 dark:border-white/10 text-sm text-walnut-600 dark:text-gray-300">
+                                            {loadingConfig
+                                                ? 'Cargando datos bancarios...'
+                                                : 'No pudimos cargar los datos bancarios en este momento. Si ya transferiste podés subir tu comprobante abajo, o pedinos los datos por WhatsApp.'}
+                                        </div>
+                                    )}
 
                                     {paymentStep !== 'upload' && (
                                         <button
@@ -694,39 +763,47 @@ export function MiInscripcionClient({ data, token }: Props) {
                                 </div>
                             )}
 
-                            {selectedMethod === 'efectivo' && paymentConfig && (
+                            {selectedMethod === 'efectivo' && (
                                 <div className="space-y-6 animate-in fade-in slide-in-from-right-4">
-                                    <div className="bg-orange-50/50 dark:bg-orange-950/20 p-6 rounded-xl border border-orange-100 dark:border-orange-500/20">
-                                        <h3 className="font-semibold text-earth-900 dark:text-orange-50 mb-4 flex items-center gap-2">
-                                            <span>💵</span> Pago en Abitab / Red Pagos
-                                        </h3>
-                                        <p className="text-sm text-walnut-700 dark:text-orange-100/70 mb-4">{paymentConfig.efectivo.instrucciones}</p>
+                                    {paymentConfig ? (
+                                        <div className="bg-orange-50/50 dark:bg-orange-950/20 p-6 rounded-xl border border-orange-100 dark:border-orange-500/20">
+                                            <h3 className="font-semibold text-earth-900 dark:text-orange-50 mb-4 flex items-center gap-2">
+                                                <span>💵</span> Pago en Abitab / Red Pagos
+                                            </h3>
+                                            <p className="text-sm text-walnut-700 dark:text-orange-100/70 mb-4">{paymentConfig.efectivo.instrucciones}</p>
 
-                                        <div className="grid gap-3 text-sm text-walnut-700 dark:text-orange-100/80">
-                                            <div className="flex justify-between border-b border-orange-100 dark:border-orange-500/10 pb-2">
-                                                <span>Banco:</span>
-                                                <span className="font-medium">{paymentConfig.efectivo.banco.nombre}</span>
-                                            </div>
-                                            <div className="flex justify-between border-b border-orange-100 dark:border-orange-500/10 pb-2">
-                                                <span>Titular:</span>
-                                                <span className="font-medium">{paymentConfig.efectivo.banco.titular}</span>
-                                            </div>
-                                            {paymentConfig.efectivo.banco.cuenta && (
-                                                <div className="flex justify-between items-center sm:items-start flex-col sm:flex-row gap-1">
-                                                    <span>Cuenta:</span>
-                                                    <span className="font-mono bg-white dark:bg-black/20 px-2 py-1 rounded border border-orange-200 dark:border-white/10 select-all">
-                                                        {paymentConfig.efectivo.banco.cuenta}
-                                                    </span>
-                                                </div>
-                                            )}
-                                            {paymentConfig.efectivo.codigo && (
+                                            <div className="grid gap-3 text-sm text-walnut-700 dark:text-orange-100/80">
                                                 <div className="flex justify-between border-b border-orange-100 dark:border-orange-500/10 pb-2">
-                                                    <span>Cédula/Código:</span>
-                                                    <span className="font-mono font-medium">{paymentConfig.efectivo.codigo}</span>
+                                                    <span>Banco:</span>
+                                                    <span className="font-medium">{paymentConfig.efectivo.banco.nombre}</span>
                                                 </div>
-                                            )}
+                                                <div className="flex justify-between border-b border-orange-100 dark:border-orange-500/10 pb-2">
+                                                    <span>Titular:</span>
+                                                    <span className="font-medium">{paymentConfig.efectivo.banco.titular}</span>
+                                                </div>
+                                                {paymentConfig.efectivo.banco.cuenta && (
+                                                    <div className="flex justify-between items-center sm:items-start flex-col sm:flex-row gap-1">
+                                                        <span>Cuenta:</span>
+                                                        <span className="font-mono bg-white dark:bg-black/20 px-2 py-1 rounded border border-orange-200 dark:border-white/10 select-all">
+                                                            {paymentConfig.efectivo.banco.cuenta}
+                                                        </span>
+                                                    </div>
+                                                )}
+                                                {paymentConfig.efectivo.codigo && (
+                                                    <div className="flex justify-between border-b border-orange-100 dark:border-orange-500/10 pb-2">
+                                                        <span>Cédula/Código:</span>
+                                                        <span className="font-mono font-medium">{paymentConfig.efectivo.codigo}</span>
+                                                    </div>
+                                                )}
+                                            </div>
                                         </div>
-                                    </div>
+                                    ) : (
+                                        <div className="bg-orange-50/50 dark:bg-orange-950/20 p-5 rounded-xl border border-orange-100 dark:border-orange-500/20 text-sm text-walnut-700 dark:text-orange-100/80">
+                                            {loadingConfig
+                                                ? 'Cargando datos de pago en efectivo...'
+                                                : 'No pudimos cargar las instrucciones en este momento. Si ya abonaste podés subir tu comprobante abajo, o escribinos por WhatsApp.'}
+                                        </div>
+                                    )}
 
                                     {paymentStep !== 'upload' && (
                                         <button

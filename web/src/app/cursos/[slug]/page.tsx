@@ -612,6 +612,9 @@ function RelatedCourses({ courses }: { courses: RelatedCourse[] }) {
                                     <DiscountBadge
                                         porcentaje={course.descuento_porcentaje}
                                         etiqueta={course.descuento_etiqueta}
+                                        fechaFin={course.descuento_fecha_fin}
+                                        cuposTotales={course.descuento_cupos_totales}
+                                        cuposUsados={course.descuento_cupos_usados}
                                         className="shadow-sm text-xs px-2 py-0.5"
                                     />
                                 </div>

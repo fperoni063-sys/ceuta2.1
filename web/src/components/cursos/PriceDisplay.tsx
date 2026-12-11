@@ -241,13 +241,32 @@ function getStyles(variant: PriceDisplayProps['variant']) {
 export function DiscountBadge({
     etiqueta,
     porcentaje,
+    fechaFin,
+    cuposTotales,
+    cuposUsados = 0,
     className = '',
 }: {
     etiqueta?: string | null;
     porcentaje?: number | null;
+    fechaFin?: string | null;
+    cuposTotales?: number | null;
+    cuposUsados?: number;
     className?: string;
 }) {
     if (!etiqueta && !porcentaje) return null;
+
+    // Si se pasaron fecha o cupos, validar que el descuento siga realmente vigente
+    if (fechaFin !== undefined || cuposTotales !== undefined) {
+        const res = calcularDescuento({
+            precioOriginal: 1000,
+            descuentoPorcentaje: porcentaje ?? null,
+            cuposTotales: cuposTotales ?? 100,
+            cuposUsados,
+            etiqueta: etiqueta ?? null,
+            fechaFin: fechaFin ?? null,
+        });
+        if (!res.tieneDescuento) return null;
+    }
 
     const texto = etiqueta || `${porcentaje}% OFF`;
 

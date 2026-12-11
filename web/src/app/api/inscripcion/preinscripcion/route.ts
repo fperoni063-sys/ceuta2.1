@@ -74,7 +74,7 @@ export async function POST(request: NextRequest) {
         // Check if email is already registered for this course
         const { data: existing } = await supabase
             .from('inscriptos')
-            .select('id, estado, access_token, telefono, nombre')
+            .select('id, estado, access_token, telefono, nombre, modalidad_seleccionada')
             .eq('curso_id', curso_id)
             .eq('email', email)
             .single();
@@ -83,16 +83,32 @@ export async function POST(request: NextRequest) {
         if (existing) {
             console.log('📋 Pre-inscripción existente encontrada:', existing.id);
 
-            // Rehacer la reserva con el mismo correo es como se corrige un número o un
-            // nombre mal cargado (lo indica el pasante de WhatsApp). Se corrige acá, en
-            // el paso 1, porque mucha gente no sigue hasta el paso del pago.
+            // Rehacer la reserva con el mismo correo es como se corrige un número, un
+            // nombre o la modalidad elegida (si aún no subió pago).
             const corrigeTelefono = cambioElTelefono(existing.telefono, telefono);
             const nombreNuevo = String(nombre).trim();
             const corrigeNombre = nombreNuevo !== '' && nombreNuevo !== String(existing.nombre ?? '').trim();
-            if (corrigeTelefono || corrigeNombre) {
+            const puedeCambiarModalidad =
+                modalidad !== null &&
+                modalidad !== existing.modalidad_seleccionada &&
+                (existing.estado === 'contacto' || existing.estado === 'pago_pendiente');
+
+            if (corrigeTelefono || corrigeNombre || puedeCambiarModalidad) {
+                const patch: Record<string, unknown> = {
+                    nombre,
+                    telefono,
+                    updated_at: new Date().toISOString(),
+                };
+                if (puedeCambiarModalidad) {
+                    patch.modalidad_seleccionada = modalidad;
+                    patch.precio_pagado =
+                        modalidad === 'online' && curso
+                            ? precioConDescuentoDelCurso(curso, 'online')
+                            : null;
+                }
                 const { error: errorCorreccion } = await supabase
                     .from('inscriptos')
-                    .update({ nombre, telefono, updated_at: new Date().toISOString() })
+                    .update(patch)
                     .eq('id', existing.id);
                 if (errorCorreccion) {
                     console.error('⚠️ No se pudo corregir la pre-inscripción existente:', errorCorreccion);

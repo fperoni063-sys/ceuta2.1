@@ -17,6 +17,7 @@ interface CourseData {
 interface EnrollmentContext {
     fecha_inscripcion: string;
     precio_pagado?: number | null;
+    modalidad_seleccionada?: 'hibrido' | 'online' | null;
 }
 
 /**
@@ -25,19 +26,26 @@ interface EnrollmentContext {
  * Otherwise, calculates based on CURRENT discount status (no frozen price for unpaid).
  */
 export function calculateFrozenPrice(course: CourseData, context: EnrollmentContext) {
+    const esOnlineExplicito = context.modalidad_seleccionada === 'online';
+    const isOnline =
+        esOnlineExplicito ||
+        (!context.modalidad_seleccionada && (course.modalidad?.toLowerCase().includes('online') || false));
+
     // 1. If a specific price was already locked/paid (legacy or manually set), use it.
     if (context.precio_pagado) {
+        const originalPrice =
+            esOnlineExplicito && course.precio_online != null
+                ? course.precio_online
+                : course.precio;
         return {
             finalPrice: context.precio_pagado,
-            originalPrice: course.precio,
-            hasDiscount: context.precio_pagado < course.precio,
+            originalPrice,
+            hasDiscount: context.precio_pagado < originalPrice,
             discountLabel: null,
             isFrozen: true,
-            isOnline: false
+            isOnline: esOnlineExplicito,
         };
     }
-
-    const isOnline = course.modalidad?.toLowerCase().includes('online') || false;
 
     // Extract config based on modality
     let config: DiscountConfig;

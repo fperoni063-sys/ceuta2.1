@@ -18,6 +18,27 @@ const nextConfig: NextConfig = {
         destination: "/cursos/jardin-de-mariposas",
         permanent: false,
       },
+      // Verano 2027: redirecciones desde slugs históricos y atajos cortos hacia los nombres nuevos.
+      {
+        source: "/cursos/construccion-natural-biopiscinas-y-humedales-construidos",
+        destination: "/cursos/biopiscinas-y-ecosistemas-filtrantes",
+        permanent: false,
+      },
+      {
+        source: "/cursos/biopiscinas",
+        destination: "/cursos/biopiscinas-y-ecosistemas-filtrantes",
+        permanent: false,
+      },
+      {
+        source: "/cursos/plantas-medicinales-botiquin-natural",
+        destination: "/cursos/botiquin-natural-en-casa",
+        permanent: false,
+      },
+      {
+        source: "/cursos/botiquin-natural",
+        destination: "/cursos/botiquin-natural-en-casa",
+        permanent: false,
+      },
     ];
   },
   images: {

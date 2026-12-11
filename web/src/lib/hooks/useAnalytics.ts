@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { v4 as uuidv4 } from 'uuid';
 import { trackEvent } from '@/app/actions/analytics';
@@ -9,6 +9,7 @@ import Cookies from 'js-cookie';
 
 const SESSION_COOKIE_NAME = 'ceuta_analytics_sid';
 const SESSION_DURATION_DAYS = 30;
+const ORIGEN_STORAGE_KEY = 'ceuta_origen';
 
 export function useAnalytics() {
     const pathname = usePathname();
@@ -26,20 +27,45 @@ export function useAnalytics() {
         return sid;
     });
 
+    // Persistir ?origen= / ?utm_source= / ?ref= durante la sesión para que no se pierda
+    // si la persona entra a /cursos?origen=ig y después abre un curso puntual.
+    useEffect(() => {
+        if (typeof window === 'undefined') return;
+        const origenUrl =
+            searchParams.get('origen') ||
+            searchParams.get('utm_source') ||
+            searchParams.get('ref');
+        if (origenUrl) {
+            try {
+                window.sessionStorage.setItem(ORIGEN_STORAGE_KEY, origenUrl);
+            } catch {
+                // Modo privado o almacenamiento bloqueado
+            }
+        }
+    }, [searchParams]);
+
     // Track Hook
     const track = useCallback(async (eventName: string, data?: {
         category?: string;
         courseId?: number;
         metadata?: Record<string, any>;
     }) => {
-        // Get UTMs from URL context if present (for initial landing)
-        // Note: Ideally useSearchParams only works for client navigation updates.
-        // For persistent UTMs, we might check sessionStorage or cookies if we stored them.
-        // For simplicity, we just grab current URL params.
         // Los enlaces de Ceuta marcan el origen con ?origen= (whatsapp, instagram, vivero_x...):
-        // si no hay utm_source, se usa ese origen para saber de dónde vino la visita.
+        // si no hay utm_source en la URL actual, usamos ?origen=, ?ref= o el guardado en sesión.
+        let origenGuardado: string | null = null;
+        if (typeof window !== 'undefined') {
+            try {
+                origenGuardado = window.sessionStorage.getItem(ORIGEN_STORAGE_KEY);
+            } catch {
+                origenGuardado = null;
+            }
+        }
         const utm = {
-            source: searchParams.get('utm_source') || searchParams.get('origen'),
+            source:
+                searchParams.get('utm_source') ||
+                searchParams.get('origen') ||
+                searchParams.get('ref') ||
+                origenGuardado,
             medium: searchParams.get('utm_medium'),
             campaign: searchParams.get('utm_campaign'),
         };

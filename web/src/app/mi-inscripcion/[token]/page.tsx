@@ -18,10 +18,15 @@ interface ApiResponse {
         nombre: string;
         email: string;
         cedula?: string | null;
-        estado: 'contacto' | 'pago_pendiente' | 'pago_a_verificar' | 'verificado' | 'cancelado' | 'primer_contacto' | 'segundo_contacto';
+        estado: 'contacto' | 'pago_pendiente' | 'pago_a_verificar' | 'verificado' | 'rechazado' | 'cancelado' | 'primer_contacto' | 'segundo_contacto';
+        motivo_rechazo?: string | null;
         metodo_pago: string;
+        tipo_pago?: string | null;
+        monto_pago?: number | null;
+        comprobante_url?: string | null;
         fecha_inscripcion: string;
         precio_pagado?: number | null;
+        modalidad_seleccionada?: 'hibrido' | 'online' | null;
         curso: {
             id: number;
             nombre: string;
