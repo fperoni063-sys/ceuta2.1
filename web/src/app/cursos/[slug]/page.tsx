@@ -322,9 +322,8 @@ function CourseHeader({ curso }: { curso: CourseFullData }) {
 
     return (
         <div className="relative">
-            {/* Hero editorial: marco max-w-[1440px] sobre blur desde xl para evitar
-                estiramiento en laptops 1280-1440px, y scrim cálido Nogal siempre visible. */}
-            <div className="relative min-h-[260px] h-[270px] sm:h-[310px] lg:h-[370px] xl:h-[410px] w-full overflow-hidden xl:bg-[#1e140b]">
+            {/* Hero editorial luminoso: foto 100% natural arriba/centro y degradado acotado solo detrás del texto inferior */}
+            <div className="relative min-h-[260px] h-[270px] sm:h-[310px] lg:h-[370px] xl:h-[410px] w-full overflow-hidden xl:bg-[#2d241b]">
                 {heroImage ? (
                     <>
                         <div className="absolute inset-0 hidden xl:block" aria-hidden="true">
@@ -333,7 +332,7 @@ function CourseHeader({ curso }: { curso: CourseFullData }) {
                                 alt=""
                                 fill
                                 sizes="640px"
-                                className="object-cover blur-2xl scale-110 opacity-65 saturate-125"
+                                className="object-cover blur-2xl scale-110 opacity-85 saturate-115"
                             />
                         </div>
                         <div className="absolute inset-0 xl:left-1/2 xl:right-auto xl:w-full xl:max-w-[1440px] xl:-translate-x-1/2 xl:[mask-image:linear-gradient(to_right,transparent,black_4%,black_96%,transparent)]">
@@ -347,7 +346,7 @@ function CourseHeader({ curso }: { curso: CourseFullData }) {
                             />
                         </div>
                         <div
-                            className="absolute inset-0 bg-gradient-to-t from-[#1e140b]/88 via-[#1e140b]/40 to-black/20"
+                            className="absolute inset-x-0 bottom-0 h-[56%] sm:h-[48%] lg:h-[42%] bg-gradient-to-t from-[#1a1109]/76 via-[#1a1109]/26 to-transparent"
                             aria-hidden="true"
                         />
                     </>
