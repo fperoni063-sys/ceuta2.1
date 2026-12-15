@@ -17,7 +17,7 @@ export const metadata: Metadata = {
     },
 };
 
-const COURSES_PER_PAGE = 9;
+const COURSES_PER_PAGE = 12;
 
 interface PageProps {
     searchParams: Promise<{
