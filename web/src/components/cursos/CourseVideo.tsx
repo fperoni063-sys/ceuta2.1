@@ -45,21 +45,21 @@ export function CourseVideo({ videoUrl, className = '' }: CourseVideoProps) {
 
     // Los videos grabados con el celular son verticales. En un cuadro de 16:9
     // quedaban como una franja finita en el medio, con dos bandas negras.
-    // Si el nombre dice "vertical" arranca así; si no, se ajusta al cargar.
-    const [vertical, setVertical] = useState(() => /vertical/i.test(videoUrl));
+    // Si el nombre indica vertical/9x16/reel arranca así sin salto; si no, se ajusta al cargar.
+    const [vertical, setVertical] = useState(() => /(?:vertical|9x16|reel)/i.test(videoUrl));
 
     if (!videoData) return null;
 
     if (videoData.type === 'native' && videoData.url) {
         return (
-            <div className={`w-full ${vertical ? 'max-w-[min(100%,calc(70vh*9/16))]' : 'max-w-4xl'} mx-auto ${className}`}>
+            <div className={`w-full ${vertical ? 'max-w-[min(360px,100%,calc(70vh*9/16))]' : 'max-w-4xl'} mx-auto ${className}`}>
                 <div
                     className="relative w-full bg-black rounded-2xl overflow-hidden shadow-2xl border border-gray-100"
                     style={{ aspectRatio: vertical ? '9/16' : '16/9' }}
                 >
                     <video
                         controls
-                        className="absolute inset-0 w-full h-full object-contain"
+                        className={`absolute inset-0 w-full h-full ${vertical ? 'object-cover' : 'object-contain'}`}
                         src={videoData.url}
                         poster={posterDeCloudinary(videoData.url)}
                         controlsList="nodownload"
